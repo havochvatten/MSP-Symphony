@@ -73,7 +73,7 @@
     "@types/jasminewd2": "~2.0.13",
     "@types/node": "^24.19.2",
     "angular-eslint": "^21.4.0",
-    "autoprefixer": "^10.6.2",
+    "autoprefixer": "^10.7.0",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
     "husky": "^9.1.7",
@@ -84,13 +84,13 @@
     "karma-coverage-istanbul-reporter": "~3.0.3",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "^2.3.0",
-    "lint-staged": "^17.6.1",
+    "lint-staged": "^17.6.2",
     "postcss": ">=8.5.33",
     "prettier": "^3.10.1",
     "raw-loader": "^4.0.2",
     "ts-node": "~10.9.2",
     "typescript": "5.9.3",
-    "typescript-eslint": "^8.72.2"
+    "typescript-eslint": "^8.73.0"
   },
   "overrides": {
     "cookie": "^0.7.0",
