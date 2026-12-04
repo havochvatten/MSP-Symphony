@@ -22,9 +22,20 @@ jobs:
       with:
         node-version: ${{ matrix.node-version }}
 
+    # npm ci installs exactly what package-lock.json records and fails if the
+    # lockfile is out of step with package.json, so drift is caught here.
+    - name: Install dependencies
+      working-directory: frontend
+      run: npm ci
+
+    - name: Lint
+      working-directory: frontend
+      run: npm run lint
+
     - name: Build
-      run: |
-        cd frontend
-        npm install
-        npm run build
-        npm run test-headless
+      working-directory: frontend
+      run: npm run build
+
+    - name: Test
+      working-directory: frontend
+      run: npm run test-headless
