@@ -94,7 +94,8 @@
   },
   "overrides": {
     "cookie": "^0.7.0",
-    "tmp": "^0.2.7"
+    "tmp": "^0.2.7",
+    "websocket-driver": "^0.8.3"
   },
   "lint-staged": {
     "src/**/*.{js,json,ts,css,less}": "prettier --write"
