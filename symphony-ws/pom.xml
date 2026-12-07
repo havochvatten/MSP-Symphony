@@ -240,6 +240,16 @@
             <version>${version.rest.assured}</version>
             <scope>test</scope>
         </dependency>
+        <!-- The API tests use io.restassured.path.json, including Groovy GPath closures
+             (DataLayerRESTTest). REST Assured 7 no longer brings it in, and refuses to run
+             unless its version matches rest-assured's. In 6.x this artifact relocates to
+             json-path, so it changes nothing until the upgrade. -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>json-path-gpath</artifactId>
+            <version>${version.rest.assured}</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>jakarta.batch</groupId>
             <artifactId>jakarta.batch-api</artifactId>
