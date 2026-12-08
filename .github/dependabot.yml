@@ -8,8 +8,12 @@
 #
 # Security updates are opened as soon as an advisory is published, regardless
 # of schedule, cooldown and open-pull-requests-limit. They are grouped into one
-# pull request per ecosystem. They target develop, the default branch, so the
-# ignore rules below apply to them as well.
+# pull request per ecosystem. They target develop, the default branch, but the
+# ignore rules below do not hold them back: GitHub applies update-types to
+# version updates only. To fix a vulnerable transitive npm dependency,
+# Dependabot may also raise its parent across a major. In December 2026 a tar
+# fix moved @angular/cli and angular-eslint from 21 to 22 while the rest of
+# Angular stayed on 21. Review security pull requests like a major upgrade.
 
 version: 2
 
