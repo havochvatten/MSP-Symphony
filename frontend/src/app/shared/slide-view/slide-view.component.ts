@@ -8,7 +8,6 @@ import {
   OnChanges,
   AfterViewInit
 } from '@angular/core';
-import { animate, state, style, transition, trigger } from '@angular/animations';
 import { IconType } from '@shared/icon/icon.component';
 import { v4 as uuid } from 'uuid';
 import { Observable } from 'rxjs/internal/Observable';
@@ -37,14 +36,6 @@ type ViewOrientation = 'right' | 'left';
   selector: 'app-slide-view',
   templateUrl: './slide-view.component.html',
   styleUrls: ['./slide-view.component.scss'],
-  animations: [
-    trigger('openClose', [
-      state('open', style({ width: '40rem' })),
-      state('closed', style({ width: '1.2rem' })),
-      transition('closed => open', [animate('0.3s cubic-bezier(0.0, 0.0, 0.2, 0.1)')]),
-      transition('open => closed', [animate('0.25s cubic-bezier(0.4, 0.0, 1, 1)')])
-    ])
-  ],
   standalone: false
 })
 export class SlideViewComponent implements OnChanges, AfterViewInit {

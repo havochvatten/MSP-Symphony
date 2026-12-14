@@ -2,7 +2,6 @@
   class="slide-view"
   [attr.data-open]="open"
   [attr.data-position]="position"
-  [@openClose]="open ? 'open' : 'closed'"
   >
   <nav class="nav-tabs">
     @for (tab of tabs; track $index) {
