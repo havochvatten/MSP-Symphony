@@ -31,11 +31,11 @@ updates:
     groups:
       # Framework, CLI, Material and build tooling are released together. Kept
       # apart from the rest so that a breaking library update elsewhere never
-      # holds back Angular's patches. @angular/animations and
-      # @angular/platform-browser-dynamic are deprecated, and Dependabot left
-      # them behind in #308; their exact peer pins then fail npm ci. Until they
-      # are gone, finish such a pull request by hand: raise all ten framework
-      # ranges, run npm install --legacy-peer-deps, then npm install.
+      # holds back Angular's patches. @angular/animations is deprecated, and
+      # Dependabot left it behind in #308; its exact peer pins then fail npm
+      # ci. Until it is gone, finish such a pull request by hand: raise all
+      # nine framework ranges, run npm install --legacy-peer-deps, then npm
+      # install.
       angular:
         patterns:
           - "@angular/*"
