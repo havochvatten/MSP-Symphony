@@ -10,7 +10,6 @@ import { TranslateSpecModule } from '@src/testing/translate-spec.module';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { BrandingService } from '@src/app/core/branding/branding.service';
 import { DialogService } from '@shared/dialog/dialog.service';
-import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 
 describe('HeaderComponent', () => {
@@ -20,12 +19,7 @@ describe('HeaderComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [
-        SharedModule,
-        StoreModule.forRoot({}, {}),
-        TranslateSpecModule,
-        NoopAnimationsModule
-      ],
+      imports: [SharedModule, StoreModule.forRoot({}, {}), TranslateSpecModule],
       declarations: [HeaderComponent, UserMenuToggleComponent],
       providers: [
         provideMockStore({
@@ -96,6 +90,19 @@ describe('HeaderComponent', () => {
       fixture.detectChanges();
       expect(flag()).toBeNull();
     });
+  });
+
+  it('removes the user menu from the page when it closes', async () => {
+    const toggle = (): HTMLElement => fixture.nativeElement.querySelector('app-user-menu-toggle');
+    const menu = () => fixture.nativeElement.querySelector('.header-menu-container app-menu');
+
+    toggle().click();
+    await fixture.whenStable();
+    expect(menu()).not.toBeNull();
+
+    toggle().click();
+    await fixture.whenStable();
+    expect(menu()).toBeNull();
   });
 
   describe('when the language dialog closes', () => {

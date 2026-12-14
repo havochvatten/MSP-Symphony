@@ -74,8 +74,20 @@
       border-top: 1px solid white;
     }
 
+    // Transitions, not keyframes, so that closing the menu while it is still
+    // opening slides it back from where it is instead of from fully open.
     app-menu {
       flex: 0 1 200px;
+      transition: transform 0.3s cubic-bezier(0, 0, 0.2, 0.1);
+
+      @starting-style {
+        transform: translateY(-100%);
+      }
+
+      &.menu-leave {
+        transform: translateY(-100%);
+        transition: transform 0.25s cubic-bezier(0.4, 0, 1, 1);
+      }
     }
   }
 
