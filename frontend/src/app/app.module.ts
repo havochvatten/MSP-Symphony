@@ -8,7 +8,6 @@ import { BrandingService } from './core/branding/branding.service';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { provideHttpClient } from '@angular/common/http';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { StoreDevtoolsModule } from '@ngrx/store-devtools';
 import { environment } from '../environments/environment';
 import { MapViewModule } from './map-view/map-view.module';
@@ -37,7 +36,6 @@ import { lastValueFrom } from 'rxjs';
   imports: [
     BrowserModule,
     AppRoutingModule,
-    BrowserAnimationsModule,
     MatCheckboxModule,
     MatButtonModule,
     MatRadioModule,
