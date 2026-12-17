@@ -2,7 +2,6 @@ package se.havochvatten.symphony.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
-import jakarta.ejb.EJB;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import se.havochvatten.symphony.appconfig.SerializedAccess;
@@ -31,7 +30,7 @@ public class SummaryModelConfigService {
     private static final Logger logger = Logger.getLogger(SummaryModelConfigService.class.getName());
     private static final List<String> CATEGORIES = List.of("ecosystem", "pressure");
 
-    @EJB
+    @Inject
     MetaDataService metaDataService;
 
     @Inject

@@ -12,7 +12,6 @@ import se.havochvatten.symphony.service.ScenarioService;
 import se.havochvatten.symphony.service.MetaDataService;
 import se.havochvatten.symphony.service.PropertiesService;
 
-import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
@@ -25,10 +24,10 @@ import se.havochvatten.symphony.web.filter.PublicOrRestricted;
 @Path("metadata")
 @RolesAllowed("GRP_SYMPHONY")
 public class MetaDataREST {
-    @EJB
+    @Inject
     MetaDataService metaDataService;
 
-    @EJB
+    @Inject
     ScenarioService scenarioService;
 
     @Inject

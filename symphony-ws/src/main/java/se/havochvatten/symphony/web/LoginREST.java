@@ -12,7 +12,6 @@ import se.havochvatten.symphony.exception.SymphonyModelErrorCode;
 import se.havochvatten.symphony.service.PropertiesService;
 import se.havochvatten.symphony.service.UserService;
 
-import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,7 +31,7 @@ public class LoginREST {
     @Inject
     PropertiesService propertiesService;
 
-    @EJB
+    @Inject
     UserService userService;
 
     @SuppressWarnings("rawtypes")

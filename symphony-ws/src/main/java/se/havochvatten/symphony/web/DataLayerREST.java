@@ -5,7 +5,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.security.PermitAll;
-import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.json.JsonArray;
 import jakarta.ws.rs.*;
@@ -51,10 +50,10 @@ public class DataLayerREST {
     @Inject
     private PropertiesService props;
 
-    @EJB
+    @Inject
     private DataLayerService data;
 
-    @EJB
+    @Inject
     BaselineVersionService baselineVersionService;
 
     @Inject

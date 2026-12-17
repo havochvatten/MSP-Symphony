@@ -10,7 +10,7 @@ import se.havochvatten.symphony.mapper.CalculationAreaMapper;
 import se.havochvatten.symphony.service.CalculationAreaService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.EJB;
+import jakarta.inject.Inject;
 import jakarta.ejb.Stateless;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
@@ -27,7 +27,7 @@ import java.util.List;
 @Path("calculationarea")
 @RolesAllowed("GRP_SYMPHONY")
 public class CalculationAreaREST {
-    @EJB
+    @Inject
     CalculationAreaService calculationAreaService;
 
     @GET

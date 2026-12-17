@@ -10,7 +10,7 @@ import se.havochvatten.symphony.mapper.CalcAreaSensMatrixMapper;
 import se.havochvatten.symphony.service.CalcAreaSensMatrixService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.EJB;
+import jakarta.inject.Inject;
 import jakarta.ejb.Stateless;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
@@ -28,7 +28,7 @@ import java.util.List;
 @Path("calculationareasensmatrix")
 @RolesAllowed("GRP_SYMPHONY")
 public class CalcAreaSensMatrixREST {
-    @EJB
+    @Inject
     CalcAreaSensMatrixService calcAreaSensMatrixService;
 
     @GET

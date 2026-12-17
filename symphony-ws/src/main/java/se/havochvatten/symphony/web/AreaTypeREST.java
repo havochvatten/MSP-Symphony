@@ -9,7 +9,7 @@ import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import se.havochvatten.symphony.service.AreaTypeService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.EJB;
+import jakarta.inject.Inject;
 import jakarta.ejb.Stateless;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
@@ -24,7 +24,7 @@ import java.util.List;
 @Tag(name = "/areatype")
 @Path("areatype")
 public class AreaTypeREST {
-    @EJB
+    @Inject
     AreaTypeService areaTypeService;
 
     @GET

@@ -11,7 +11,7 @@ import se.havochvatten.symphony.service.BaselineVersionService;
 import se.havochvatten.symphony.service.UserService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.EJB;
+import jakarta.inject.Inject;
 import jakarta.ejb.Stateless;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.CacheControl;
@@ -30,10 +30,10 @@ import java.util.List;
 @Path("baselineversion")
 @RolesAllowed("GRP_SYMPHONY")
 public class BaselineVersionServiceREST {
-    @EJB
+    @Inject
     BaselineVersionService baselineVersionService;
 
-    @EJB
+    @Inject
     UserService userService;
 
     @GET

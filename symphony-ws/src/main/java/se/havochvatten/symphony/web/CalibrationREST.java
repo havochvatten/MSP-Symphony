@@ -17,7 +17,6 @@ import se.havochvatten.symphony.service.CalibrationService;
 import se.havochvatten.symphony.service.PropertiesService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.EJB;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.CacheControl;
@@ -41,7 +40,7 @@ import java.util.Map;
 public class CalibrationREST {
     private static final Logger LOG = LoggerFactory.getLogger(CalibrationREST.class);
 
-    @EJB
+    @Inject
     BaselineVersionService baselineVersionService;
 
     @Inject

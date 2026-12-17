@@ -16,7 +16,7 @@ import java.util.logging.Logger;
 public class ScheduledDbPurge {
     private static final Logger logger = Logger.getLogger(ScheduledDbPurge.class.getName());
 
-    @EJB
+    @Inject
     CalcService calcService;
 
     @Inject

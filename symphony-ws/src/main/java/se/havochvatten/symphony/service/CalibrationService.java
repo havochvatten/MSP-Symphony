@@ -4,7 +4,6 @@ import it.geosolutions.jaiext.stats.Statistics;
 import org.apache.commons.lang3.time.StopWatch;
 import org.geotools.coverage.grid.GridCoverage2D;
 
-import jakarta.ejb.EJB;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -47,7 +46,7 @@ public class CalibrationService {
     @PersistenceContext(unitName = "symphonyPU")
     EntityManager em;
 
-    @EJB
+    @Inject
     DataLayerService dataLayerService;
 
     @Inject

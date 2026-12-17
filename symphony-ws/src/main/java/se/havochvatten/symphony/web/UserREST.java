@@ -14,7 +14,6 @@ import se.havochvatten.symphony.service.GeoPackageImportStore;
 import se.havochvatten.symphony.service.UserService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
@@ -40,7 +39,7 @@ public class UserREST {
     private static final Logger LOG = Logger.getLogger(UserREST.class.getName());
     private static final java.nio.file.Path TEMP_DIR = Paths.get(System.getProperty("java.io.tmpdir"));
 
-    @EJB
+    @Inject
     UserService userService;
 
     @Inject

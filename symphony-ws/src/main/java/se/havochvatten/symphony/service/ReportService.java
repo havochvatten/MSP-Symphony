@@ -115,10 +115,6 @@ public class ReportService {
                         simpleStats[0].getNumSamples());
     }
 
-    // NOT_SUPPORTED: this can reach CalcService.recreateCoverageFromResult, which is still a bean-managed
-    // transaction EJB that begins its own transaction. WildFly forbids that inside a transaction that a CDI
-    // @Transactional interceptor started (WFTXN0084). Nothing here writes through this bean's own transaction.
-    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     public ReportResponseDto generateReportData(CalculationResult calc, boolean computeChart, String preferredLanguage)
         throws FactoryException, TransformException, SymphonyStandardAppException {
         var scenario = calc.getScenarioSnapshot();
@@ -212,8 +208,6 @@ public class ReportService {
         return diffs;
     }
 
-    // NOT_SUPPORTED for the same reason as generateReportData, which it calls on this.
-    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     public ComparisonReportResponseDto
         generateComparisonReportData(
             CalculationResult calcA,

@@ -1,7 +1,8 @@
 package se.havochvatten.symphony.service;
 
-import jakarta.ejb.EJB;
-import jakarta.ejb.Stateless;
+import jakarta.inject.Inject;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Tuple;
@@ -16,14 +17,15 @@ import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import java.util.*;
 import java.util.logging.Logger;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class MetaDataService {
     private static final Logger logger = Logger.getLogger(MetaDataService.class.getName());
 
     @PersistenceContext(unitName = "symphonyPU")
-    public EntityManager em;
+    EntityManager em;
 
-    @EJB
+    @Inject
     BaselineVersionService baselineVersionService;
 
     // explicit fetch to load lazy-loaded collection

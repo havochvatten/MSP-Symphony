@@ -1,8 +1,8 @@
 package se.havochvatten.symphony.service;
 
 import jakarta.inject.Inject;
-import jakarta.ejb.EJB;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import org.geotools.coverage.grid.GridCoverage2D;
 import org.geotools.coverage.grid.GridCoverageFactory;
 import org.geotools.coverage.grid.io.AbstractGridFormat;
@@ -13,6 +13,7 @@ import se.havochvatten.symphony.dto.Operation;
 import se.havochvatten.symphony.dto.SummaryModelConfig;
 import se.havochvatten.symphony.dto.LayerType;
 import se.havochvatten.symphony.entity.BaselineVersion;
+import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 
 import java.awt.*;
 import java.awt.image.*;
@@ -23,10 +24,11 @@ import java.util.List;
 
 import static se.havochvatten.symphony.dto.Operation.MEAN;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class DataLayerService {
 
-    @EJB
+    @Inject
     BaselineVersionService baselineVersionService;
 
     @Inject
