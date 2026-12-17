@@ -14,7 +14,6 @@ import se.havochvatten.symphony.util.StyleFingerprint;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.Stateless;
 import jakarta.inject.Inject;
-import jakarta.json.Json;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -23,6 +22,7 @@ import se.havochvatten.symphony.web.filter.PublicOrRestricted;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.logging.Logger;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -67,7 +67,7 @@ public class LegendREST {
         String version = StyleFingerprint.combined(Stream.of("ecosystem", "pressure", "result", "comparison")
             .map(type -> props.getProperty("data.styles." + type))
             .toList());
-        return Response.ok(Json.createObjectBuilder().add("version", version).build()).build();
+        return Response.ok(Map.of("version", version)).build();
     }
 
     @GET

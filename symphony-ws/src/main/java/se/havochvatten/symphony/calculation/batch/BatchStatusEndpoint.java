@@ -1,16 +1,15 @@
 package se.havochvatten.symphony.calculation.batch;
 
-import org.apache.mina.util.ConcurrentHashSet;
-
 import jakarta.websocket.*;
 import jakarta.websocket.server.ServerEndpoint;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 @ServerEndpoint("/batch-status/{batchId}")
 public class BatchStatusEndpoint {
 
     private Session session;
-    private static final Set<BatchStatusEndpoint> listeners = new ConcurrentHashSet<>();
+    private static final Set<BatchStatusEndpoint> listeners = ConcurrentHashMap.newKeySet();
     private String lastStatus;
 
     @OnMessage
