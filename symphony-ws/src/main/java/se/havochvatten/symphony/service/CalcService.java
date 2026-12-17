@@ -37,13 +37,11 @@ import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import se.havochvatten.symphony.exception.SymphonyStandardSystemException;
 import se.havochvatten.symphony.scenario.*;
 
-import jakarta.annotation.PostConstruct;
 import jakarta.ejb.*;
 import jakarta.enterprise.event.Event;
 import javax.imageio.ImageWriteParam;
 import jakarta.inject.Inject;
 import javax.media.jai.ImageLayout;
-import javax.media.jai.JAI;
 import javax.media.jai.PlanarImage;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -115,18 +113,6 @@ public class CalcService {
 
     @Inject
     Event<BatchCalculationQueued> batchQueued;
-
-    @PostConstruct
-    void setup() {
-        JAI jai = JAI.getDefaultInstance();
-        var scheduler = jai.getTileScheduler();
-        scheduler.setParallelism(Runtime.getRuntime().availableProcessors());
-
-        var cache = jai.getTileCache();
-        int megabytesOfCache = Integer.parseInt(
-                props.getProperty("calc.jai.tilecache.capacity", "1024"));
-        cache.setMemoryCapacity(megabytesOfCache * 1024 * 1024L);
-    }
 
     public List<CalculationResultSliceDto> getBaseLineCalculations(String baselineName) throws SymphonyStandardAppException {
         BaselineVersion baseline = baselineVersionService.getVersionByName(baselineName);

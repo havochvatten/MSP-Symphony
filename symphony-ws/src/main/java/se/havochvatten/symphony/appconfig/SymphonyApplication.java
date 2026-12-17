@@ -1,17 +1,10 @@
 package se.havochvatten.symphony.appconfig;
 
-import it.geosolutions.jaiext.JAIExt;
-
 import jakarta.ws.rs.ApplicationPath;
 import jakarta.ws.rs.core.Application;
 
 @ApplicationPath("service")
 public class SymphonyApplication extends Application {
-    static {
-        // According to JAI-Ext docs it is recommended to init from an application static initializer
-        JAIExt.initJAIEXT();
-    }
-
     public SymphonyApplication() {
         // Swagger configuration.
         // Swagger UI generation was disabled by commit b1cc428.

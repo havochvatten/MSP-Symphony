@@ -50,6 +50,7 @@ public class Operations extends org.geotools.coverage.processing.Operations {
 
     public Operations() {
         super(null);
+        JaiSetup.ensureRegistered();
         this.processor = new SymphonyCoverageProcessor();
     }
 
