@@ -13,12 +13,12 @@ import se.havochvatten.symphony.service.UserService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.CacheControl;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.SecurityContext;
 import java.io.IOException;
 import se.havochvatten.symphony.web.filter.PublicOrRestricted;
 
@@ -36,16 +36,13 @@ public class BaselineVersionServiceREST {
     @EJB
     UserService userService;
 
-    @Context
-    HttpServletRequest req;
-
     @GET
     @Operation(summary = "List all BaselineVersion")
     @Produces({MediaType.APPLICATION_JSON})
     @PermitAll
     @PublicOrRestricted
-    public Response findAll(@Context HttpServletRequest req) throws SymphonyStandardAppException {
-        boolean isAuthorized = req.getUserPrincipal() != null && req.isUserInRole("GRP_SYMPHONY");
+    public Response findAll(@Context SecurityContext sc) throws SymphonyStandardAppException {
+        boolean isAuthorized = sc.getUserPrincipal() != null && sc.isUserInRole("GRP_SYMPHONY");
         List<BaselineVersion> baselineVersions = baselineVersionService.getBaselineVersions(isAuthorized);
         return Response.ok(BaselineVersionDtoMapper.mapEntitiesToDtos(baselineVersions)).build();
     }
@@ -55,8 +52,8 @@ public class BaselineVersionServiceREST {
     @Produces({MediaType.APPLICATION_JSON})
     @Path("/active")
     @RolesAllowed("GRP_SYMPHONY")
-    public Response getActive() throws SymphonyStandardAppException, IOException {
-        UserDto user = userService.getUser(req.getUserPrincipal());
+    public Response getActive(@Context SecurityContext sc) throws SymphonyStandardAppException, IOException {
+        UserDto user = userService.getUser(sc.getUserPrincipal());
         BaselineVersion baselineVersion = baselineVersionService.getActiveBaselineVersionForUser(user);
 
         CacheControl cc = new CacheControl();

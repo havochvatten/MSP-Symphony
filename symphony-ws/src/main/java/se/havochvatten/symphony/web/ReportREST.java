@@ -11,11 +11,11 @@ import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import se.havochvatten.symphony.service.CalcService;
 import se.havochvatten.symphony.service.PropertiesService;
 import se.havochvatten.symphony.service.ReportService;
+import se.havochvatten.symphony.util.RequestLocale;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.EJB;
 import jakarta.inject.Inject;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
 import java.io.IOException;
@@ -53,7 +53,7 @@ public class ReportREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Return data for report associated with calculation")
-    public Response getReport(@Context HttpServletRequest req,
+    public Response getReport(@Context SecurityContext sc,
                               @PathParam("id") int id,
                               @DefaultValue("") @QueryParam("lang") String preferredLanguage,
                               @Context UriInfo uriInfo)
@@ -61,7 +61,7 @@ public class ReportREST {
         logger.log(Level.INFO, () -> String.format("Fetching report %d ",id));
         var calc = Optional.ofNullable(calcService.getCalculation(id)).orElseThrow(NotFoundException::new);
 
-        if (hasAccess(calc, req.getUserPrincipal()))
+        if (hasAccess(calc, sc.getUserPrincipal()))
             return ok(reportService.generateReportData(calc, true,
                 preferredLanguage.isEmpty() ?
                     props.getProperty("meta.default_language") :
@@ -75,10 +75,10 @@ public class ReportREST {
     @Produces({"image/geotiff"})
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Returns calculation result image")
-     public Response getResultGeoTIFFImage(@Context HttpServletRequest req, @PathParam("id") int id) {
+     public Response getResultGeoTIFFImage(@Context SecurityContext sc, @PathParam("id") int id) {
         var calc = Optional.ofNullable(calcService.getCalculation(id)).orElseThrow(NotFoundException::new);
 
-        if (calc.isBaselineCalculation() || calc.getOwner().equals(req.getUserPrincipal().getName()))
+        if (calc.isBaselineCalculation() || calc.getOwner().equals(sc.getUserPrincipal().getName()))
             return ok(calc.getRasterData()).
                     header(contentDispositionStr,
                             "attachment; filename=\""+calc.getId()+"-" + WebUtil.escapeFilename(calc.getCalculationName()) +
@@ -93,10 +93,10 @@ public class ReportREST {
     @Produces({"image/geotiff"})
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Returns comparison result image")
-    public Response getResultGeoTIFFImage(@Context HttpServletRequest req, @PathParam("a") int baseId, @PathParam("b") int relativeId) throws IOException {
+    public Response getResultGeoTIFFImage(@Context SecurityContext sc, @PathParam("a") int baseId, @PathParam("b") int relativeId) throws IOException {
 
         try {
-            var diff = CalculationREST.getDiffCoverageFromCalcIds(calcService, req, baseId, relativeId);
+            var diff = CalculationREST.getDiffCoverageFromCalcIds(calcService, sc, baseId, relativeId);
 
             return ok(calcService.writeGeoTiff(diff)).
                 header(contentDispositionStr,
@@ -115,10 +115,10 @@ public class ReportREST {
     @Produces({"image/geotiff"})
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Returns comparison result image for comparison by implicit baseline")
-    public Response getResultGeoTIFFImage(@Context HttpServletRequest req, @PathParam("a") int scenarioId,
+    public Response getResultGeoTIFFImage(@Context SecurityContext sc, @PathParam("a") int scenarioId,
                                           @DefaultValue("false") @QueryParam("reverse") boolean reverse) throws IOException {
         try {
-            var diff = getImplicitDiffCoverageFromCalcId(calcService, req, scenarioId, reverse);
+            var diff = getImplicitDiffCoverageFromCalcId(calcService, sc, scenarioId, reverse);
 
             return ok(calcService.writeGeoTiff(diff)).
                 header(contentDispositionStr,
@@ -137,11 +137,12 @@ public class ReportREST {
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Returns aggregated calculation results as CSV file")
     // TODO Parameterize with locale front frontend
-    public Response getResultCSV(@Context HttpServletRequest req, @PathParam("id") int id)
+    public Response getResultCSV(@Context SecurityContext sc, @Context HttpHeaders headers,
+                                 @PathParam("id") int id)
             throws SymphonyStandardAppException {
         var calc = Optional.ofNullable(calcService.getCalculation(id)).orElseThrow(NotFoundException::new);
-        if (hasAccess(calc, req.getUserPrincipal()))
-            return ok(reportService.generateCSVReport(calc, req.getLocale())).
+        if (hasAccess(calc, sc.getUserPrincipal()))
+            return ok(reportService.generateCSVReport(calc, RequestLocale.of(headers))).
                     header(contentDispositionStr,
                             "attachment; filename=\""+calc.getId()+"-"+WebUtil.escapeFilename(calc.getCalculationName())+
                                     "-utf8.csv\"").
@@ -156,7 +157,7 @@ public class ReportREST {
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Return data for a differential scenario report based on two disparate calculations "
                         + "covering the same area")
-    public Response getComparisonReport(@Context HttpServletRequest req,
+    public Response getComparisonReport(@Context SecurityContext sc,
                                         @PathParam("a") int baseId,
                                         @PathParam("b") int scenarioId,
                                         @DefaultValue("") @QueryParam("lang") String preferredLanguage,
@@ -166,7 +167,7 @@ public class ReportREST {
             var baseRes = Optional.ofNullable(calcService.getCalculation(baseId)).orElseThrow(NotFoundException::new);
             var scenarioRes = Optional.ofNullable(calcService.getCalculation(scenarioId)).orElseThrow(NotFoundException::new);
 
-            if (hasAccess(baseRes, req.getUserPrincipal()) && hasAccess(scenarioRes, req.getUserPrincipal()) )
+            if (hasAccess(baseRes, sc.getUserPrincipal()) && hasAccess(scenarioRes, sc.getUserPrincipal()) )
                 return ok(reportService.generateComparisonReportData(baseRes, scenarioRes, false, false, preferredLanguage)).build();
             else
                 return status(Response.Status.UNAUTHORIZED).build();
@@ -182,7 +183,7 @@ public class ReportREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Return data for differential scenario report using an implicit baseline calculation")
-    public Response getComparisonReport(@Context HttpServletRequest req,
+    public Response getComparisonReport(@Context SecurityContext sc,
                                         @PathParam("id") int scenarioId,
                                         @DefaultValue("") @QueryParam("lang") String preferredLanguage,
                                         @DefaultValue("false") @QueryParam("reverse") boolean reverse,
@@ -191,7 +192,7 @@ public class ReportREST {
         try {
             var scenarioRes = Optional.ofNullable(calcService.getCalculation(scenarioId)).orElseThrow(NotFoundException::new);
 
-            if (hasAccess(scenarioRes, req.getUserPrincipal())) {
+            if (hasAccess(scenarioRes, sc.getUserPrincipal())) {
 
                 var implicitResult = calcService.getImplicitBaselineCalculation(scenarioRes);
 
@@ -213,7 +214,8 @@ public class ReportREST {
     @Produces(MediaType.TEXT_PLAIN)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Return comparison report as CSV file")
-    public Response getComparisonReport(@Context HttpServletRequest req,
+    public Response getComparisonReport(@Context SecurityContext sc,
+                                        @Context HttpHeaders headers,
                                         @PathParam("a") int baseId,
                                         @PathParam("b") int scenarioId)
             throws SymphonyStandardAppException {
@@ -221,8 +223,8 @@ public class ReportREST {
             calcA = Optional.ofNullable(calcService.getCalculation(baseId)).orElseThrow(NotFoundException::new),
             calcB = Optional.ofNullable(calcService.getCalculation(scenarioId)).orElseThrow(NotFoundException::new);
 
-        if (hasAccess(calcA, req.getUserPrincipal()) && hasAccess(calcB, req.getUserPrincipal()))
-            return ok(reportService.generateCSVComparisonReport(calcA, calcB, req.getLocale())).
+        if (hasAccess(calcA, sc.getUserPrincipal()) && hasAccess(calcB, sc.getUserPrincipal()))
+            return ok(reportService.generateCSVComparisonReport(calcA, calcB, RequestLocale.of(headers))).
                 header(contentDispositionStr,
                     "attachment; filename=\"" + comparisonFilename(baseId, scenarioId) + "_-utf8.csv\"").
                 build();
@@ -235,21 +237,22 @@ public class ReportREST {
     @Produces(MediaType.TEXT_PLAIN)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Return comparison report as CSV file using an implicit baseline calculation")
-    public Response getComparisonReport(@Context HttpServletRequest req,
+    public Response getComparisonReport(@Context SecurityContext sc,
+                                        @Context HttpHeaders headers,
                                         @PathParam("id") int scenarioId,
                                         @DefaultValue("false") @QueryParam("reverse") boolean reverse)
         throws SymphonyStandardAppException {
         CalculationResult
             scenarioRes = Optional.ofNullable(calcService.getCalculation(scenarioId)).orElseThrow(NotFoundException::new);
 
-        if (hasAccess(scenarioRes, req.getUserPrincipal())) {
+        if (hasAccess(scenarioRes, sc.getUserPrincipal())) {
 
             var implicitResult = calcService.getImplicitBaselineCalculation(scenarioRes);
 
             String fileName = comparisonFilename(scenarioId, reverse);
             String csv = reverse ?
-                reportService.generateCSVComparisonReport(scenarioRes, implicitResult, req.getLocale()) :
-                reportService.generateCSVComparisonReport(implicitResult, scenarioRes, req.getLocale());
+                reportService.generateCSVComparisonReport(scenarioRes, implicitResult, RequestLocale.of(headers)) :
+                reportService.generateCSVComparisonReport(implicitResult, scenarioRes, RequestLocale.of(headers));
 
 
             return ok(csv).
@@ -267,7 +270,7 @@ public class ReportREST {
                 "application/vnd.oasis.opendocument.spreadsheet" })
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Return compound comparison data as ODS file")
-    public Response getMultiComparisonReport(@Context HttpServletRequest req,
+    public Response getMultiComparisonReport(@Context SecurityContext sc,
                                              @PathParam("id") Integer id,
                                              @PathParam("format") String format,
                                              @DefaultValue("false") @QueryParam("nonzero") boolean excludeZeroes,
@@ -276,7 +279,7 @@ public class ReportREST {
                                              @DefaultValue("en") @QueryParam("lang") String preferredLanguage) {
 
         try {
-            CompoundComparison cmp = calcService.getCompoundComparison(id, req.getUserPrincipal());
+            CompoundComparison cmp = calcService.getCompoundComparison(id, sc.getUserPrincipal());
             String attachmentHeader =
                 "attachment; filename=\"Compound_comparison_-_" + WebUtil.escapeFilename(cmp.getName()) +
                     (format.equals("json") ? ".json" : ".ods");

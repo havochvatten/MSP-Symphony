@@ -253,7 +253,6 @@ public class UserRESTTest extends RESTTest {
 		assertEquals("epsg3006", dto.featureIdentifiers.get(0));
 
         var result2 = given().
-            cookie(SESSION_COOKIE_NAME, result.cookie(SESSION_COOKIE_NAME)).
             auth().
             preemptive().
             basic(getUsername(), getPassword()).

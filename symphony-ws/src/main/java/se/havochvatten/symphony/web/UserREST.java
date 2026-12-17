@@ -10,12 +10,13 @@ import se.havochvatten.symphony.dto.AreaImportResponse;
 import se.havochvatten.symphony.dto.UserDefinedAreaDto;
 import se.havochvatten.symphony.exception.SymphonyModelErrorCode;
 import se.havochvatten.symphony.exception.SymphonyStandardAppException;
+import se.havochvatten.symphony.service.GeoPackageImportStore;
 import se.havochvatten.symphony.service.UserService;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
-import jakarta.servlet.http.HttpServletRequest;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
 import java.io.File;
@@ -42,17 +43,20 @@ public class UserREST {
     @EJB
     UserService userService;
 
+    @Inject
+    GeoPackageImportStore importStore;
+
     @GET
     @Path("/area/all")
     @Operation(summary = "List all user defined areas belonging to logged in user")
     @Produces({MediaType.APPLICATION_JSON}) // GeoJSON polygons
     @RolesAllowed("GRP_SYMPHONY")
-    public Response findAllByOwner(@Context HttpServletRequest req) throws SymphonyStandardAppException {
-        if (req.getUserPrincipal() == null)
+    public Response findAllByOwner(@Context SecurityContext sc) throws SymphonyStandardAppException {
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         List<UserDefinedAreaDto> userDefinedAreas =
-                userService.findAllUserDefinedAreasByOwner(req.getUserPrincipal());
+                userService.findAllUserDefinedAreasByOwner(sc.getUserPrincipal());
         return Response.ok(userDefinedAreas).build();
     }
 
@@ -62,12 +66,12 @@ public class UserREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response createUserDefinedArea(@Context HttpServletRequest req, @Context UriInfo uriInfo,
+    public Response createUserDefinedArea(@Context SecurityContext sc, @Context UriInfo uriInfo,
                                           UserDefinedAreaDto userDefinedAreaDto) throws SymphonyStandardAppException {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
-        userDefinedAreaDto = userService.createUserDefinedArea(req.getUserPrincipal(),
+        userDefinedAreaDto = userService.createUserDefinedArea(sc.getUserPrincipal(),
                 userDefinedAreaDto);
         URI uri = uriInfo.getAbsolutePathBuilder().path(String.valueOf(userDefinedAreaDto.getId())).build();
         return Response.created(uri).entity(userDefinedAreaDto).build();
@@ -79,7 +83,7 @@ public class UserREST {
     @Consumes(MediaType.MULTIPART_FORM_DATA)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response uploadAndInspectUserDefinedArea(@Context HttpServletRequest req,
+    public Response uploadAndInspectUserDefinedArea(@Context SecurityContext sc,
                                                     MultipartFormDataInput input)
         throws SymphonyStandardAppException, IOException {
 
@@ -109,7 +113,7 @@ public class UserREST {
 
         try {
             var dto = userService.inspectGeoPackage(packageFile);
-            req.getSession().setAttribute(dto.key, packagePath.toFile());
+            importStore.put(sc.getUserPrincipal().getName(), dto.key, packagePath);
             return Response.ok(dto).build();
         } catch (SymphonyStandardAppException|java.lang.reflect.UndeclaredThrowableException e) {
             Files.delete(packagePath);
@@ -122,24 +126,33 @@ public class UserREST {
     @Operation(summary = "Confirm import of previously uploaded GeoPackage")
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response actuallyImportUserDefinedArea(@Context HttpServletRequest req,
+    public Response actuallyImportUserDefinedArea(@Context SecurityContext sc,
                                                   @Context UriInfo uriInfo,
                                                   @PathParam("key") String key)
         throws SymphonyStandardAppException {
-        var pkgFile = (java.io.File) req.getSession(false).getAttribute(key);
+        var pkgPath = importStore.take(sc.getUserPrincipal().getName(), key).orElseThrow(NotFoundException::new);
 
         AreaImportResponse response;
-        try (var pkg = new GeoPackage(pkgFile)) {
+        try (var pkg = new GeoPackage(pkgPath.toFile())) {
             LOG.log(Level.INFO,
-                () -> String.format("Importing uploaded GeoPackage %s for user %s", pkgFile ,req.getUserPrincipal().getName()));
-            response = userService.importUserDefinedAreaFromPackage(req.getUserPrincipal(), pkg);
+                () -> String.format("Importing uploaded GeoPackage %s for user %s", pkgPath, sc.getUserPrincipal().getName()));
+            response = userService.importUserDefinedAreaFromPackage(sc.getUserPrincipal(), pkg);
         } catch (IOException e) {
             throw new SymphonyStandardAppException(SymphonyModelErrorCode.GEOPACKAGE_READ_FEATURE_FAILURE);
+        } finally {
+            // The upload is single use: it is gone from the store, so remove the file whatever the outcome
+            deleteQuietly(pkgPath);
         }
 
-        req.getSession().removeAttribute(key);
-//        Files.deleteIfExists(pkgPath); // fails since file is still used by other process?? how to close?
         return Response.status(201).entity(response).build();
+    }
+
+    private static void deleteQuietly(java.nio.file.Path path) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            LOG.log(Level.WARNING, e, () -> "Could not delete imported GeoPackage " + path);
+        }
     }
 
     /**
@@ -168,12 +181,12 @@ public class UserREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response updateUserDefinedArea(@Context HttpServletRequest req, @PathParam("id") Integer id,
+    public Response updateUserDefinedArea(@Context SecurityContext sc, @PathParam("id") Integer id,
                                           UserDefinedAreaDto userDefinedAreaDto) throws SymphonyStandardAppException {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
-        userDefinedAreaDto = userService.updateUserDefinedArea(req.getUserPrincipal(),
+        userDefinedAreaDto = userService.updateUserDefinedArea(sc.getUserPrincipal(),
                 userDefinedAreaDto);
         return Response.ok(userDefinedAreaDto).build();
     }
@@ -183,8 +196,8 @@ public class UserREST {
     @Path("/area/{id}")
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response deleteUserDefinedArea(@Context HttpServletRequest req, @PathParam("id") Integer id) throws SymphonyStandardAppException {
-        return deleteUserDefinedAreas(req, String.valueOf(id));
+    public Response deleteUserDefinedArea(@Context SecurityContext sc, @PathParam("id") Integer id) throws SymphonyStandardAppException {
+        return deleteUserDefinedAreas(sc, String.valueOf(id));
     }
 
     @DELETE
@@ -192,10 +205,10 @@ public class UserREST {
     @Path("/area")
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response deleteUserDefinedAreas(@Context HttpServletRequest req, @QueryParam("ids") String ids) throws SymphonyStandardAppException {
-        Principal principal = req.getUserPrincipal();
+    public Response deleteUserDefinedAreas(@Context SecurityContext sc, @QueryParam("ids") String ids) throws SymphonyStandardAppException {
+        Principal principal = sc.getUserPrincipal();
 
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         try {
@@ -215,12 +228,12 @@ public class UserREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response updateUserSettings(@Context HttpServletRequest req, Map<String, Object> settings) {
-        if (req.getUserPrincipal() == null)
+    public Response updateUserSettings(@Context SecurityContext sc, Map<String, Object> settings) {
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         try {
-            userService.updateUserSettings(req.getUserPrincipal(), settings);
+            userService.updateUserSettings(sc.getUserPrincipal(), settings);
             return Response.ok().build();
         } catch (SymphonyStandardAppException e) {
             if (e.getErrorCode() == SymphonyModelErrorCode.BASELINE_VERSION_NOT_FOUND) {

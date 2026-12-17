@@ -36,7 +36,6 @@ import se.havochvatten.symphony.util.StyleFingerprint;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.persistence.NoResultException;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
 import java.awt.*;
@@ -94,17 +93,10 @@ public class CalculationREST {
     @Inject
     BaselineVersionService baselineVersionService;
 
-    private GridCoverage2D coverage;
-
-    private ScenarioSnapshot scenario;
-
-    private String sldProperty;
-
-    private ReferencedEnvelope coverageEnvelope;
-
-    private Rectangle coveragePixelDimension;
-
-    private CoordinateReferenceSystem targetCRS;
+    /** What rendering the image of one calculation result needs; built per request. */
+    private record ResultImageContext(GridCoverage2D coverage, ScenarioSnapshot scenario, String sldProperty,
+                                      ReferencedEnvelope coverageEnvelope, Rectangle coveragePixelDimension,
+                                      CoordinateReferenceSystem targetCRS) {}
 
     @POST
     @Path("/sum")
@@ -112,17 +104,17 @@ public class CalculationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Computes cumulative impact sum")
-    public CalculationResultSlice sum(@Context HttpServletRequest req,
+    public CalculationResultSlice sum(@Context SecurityContext sc,
                                       @Context UriInfo uriInfo,
                                       Integer scenarioId)
         throws Exception {
         if (scenarioId == null)
             throw new BadRequestException();
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         var persistedScenario = scenarioService.findById(scenarioId);
-        if (!persistedScenario.getOwner().equals(req.getUserPrincipal().getName()))
+        if (!persistedScenario.getOwner().equals(sc.getUserPrincipal().getName()))
             throw new ForbiddenException(FORBIDDEN_MESSAGE);
 
         var watch = new StopWatch();
@@ -139,10 +131,10 @@ public class CalculationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Get a specified calculation")
-    public Response getCalculation(@Context HttpServletRequest req, @PathParam("id") int id) {
+    public Response getCalculation(@Context SecurityContext sc, @PathParam("id") int id) {
         try {
             var calculation = Optional.ofNullable(calcService.getCalculation(id)).orElseThrow(NotFoundException::new);
-            if (calculation.getOwner().equals(req.getUserPrincipal().getName()))
+            if (calculation.getOwner().equals(sc.getUserPrincipal().getName()))
                 return ok(new CalculationResultSliceDto(calculation)).build();
             else
                 return status(Response.Status.UNAUTHORIZED).build();
@@ -158,12 +150,12 @@ public class CalculationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Update name of an existing calculation")
-    public Response updateName(@Context HttpServletRequest req, @PathParam("id") int id,
+    public Response updateName(@Context SecurityContext sc, @PathParam("id") int id,
                                @QueryParam("action") String action,
                                String newName) {
         if (action.equals("update-name")) {
             var calculation = Optional.ofNullable(calcService.getCalculation(id)).orElseThrow(NotFoundException::new);
-            if (calculation.getOwner().equals(req.getUserPrincipal().getName())
+            if (calculation.getOwner().equals(sc.getUserPrincipal().getName())
                     && !calculation.isBaselineCalculation()) {
                 calculation.setCalculationName(newName);
                 var updated = calcService.updateCalculation(calculation);
@@ -181,16 +173,16 @@ public class CalculationREST {
     @Path("{id}")
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response deleteCalculation(@Context HttpServletRequest req, @PathParam("id") int id) {
-        return deleteCalculations(req, String.valueOf(id));
+    public Response deleteCalculation(@Context SecurityContext sc, @PathParam("id") int id) {
+        return deleteCalculations(sc, String.valueOf(id));
     }
 
     @DELETE
     @Operation(summary = "Delete calculation results")
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response deleteCalculations(@Context HttpServletRequest req, @QueryParam("ids") String ids) {
-        var principal = req.getUserPrincipal();
+    public Response deleteCalculations(@Context SecurityContext sc, @QueryParam("ids") String ids) {
+        var principal = sc.getUserPrincipal();
         if (principal == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
@@ -202,7 +194,7 @@ public class CalculationREST {
                 if (!persistedCalculation.getOwner().equals(principal.getName())) {
                     throw new ForbiddenException(FORBIDDEN_MESSAGE);
                 } else {
-                    calcService.delete(req.getUserPrincipal(), calcId);
+                    calcService.delete(sc.getUserPrincipal(), calcId);
                 }
             }
             return ok().build();
@@ -220,12 +212,12 @@ public class CalculationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Gets all previous computations for the user")
     @RolesAllowed("GRP_SYMPHONY")
-    public List<CalculationResultSlice> getAllCalculations(@Context HttpServletRequest req)
+    public List<CalculationResultSlice> getAllCalculations(@Context SecurityContext sc)
             throws SymphonyStandardAppException, IOException {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
         else
-            return calcService.findAllByUser(req.getUserPrincipal());
+            return calcService.findAllByUser(sc.getUserPrincipal());
     }
 
     @GET
@@ -247,14 +239,14 @@ public class CalculationREST {
     @Produces({"image/png"})
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Returns calculation result image")
-    public Response getResultImage(@Context HttpServletRequest req,
+    public Response getResultImage(@Context SecurityContext sc,
                                    @PathParam("id") int id,
                                    @QueryParam("crs") String crs)
         throws Exception {
         CalculationResult calculationResult;
         calculationResult = Optional.ofNullable(calcService.getCalculation(id)).orElseThrow(NotFoundException::new);
 
-        if (!hasAccess(calculationResult, req.getUserPrincipal()))
+        if (!hasAccess(calculationResult, sc.getUserPrincipal()))
             return status(Response.Status.UNAUTHORIZED).build();
 
         String styleFingerprint = StyleFingerprint.ofResource(props.getProperty("data.styles.result"));
@@ -270,16 +262,19 @@ public class CalculationREST {
             }
         }
 
-        this.scenario = calculationResult.getScenarioSnapshot();
-        this.coverage = calculationResult.getCoverage() != null ?
+        ScenarioSnapshot scenario = calculationResult.getScenarioSnapshot();
+        GridCoverage2D coverage = calculationResult.getCoverage() != null ?
             calculationResult.getCoverage() :
-            calcService.recreateCoverageFromResult(this.scenario, calculationResult);
+            calcService.recreateCoverageFromResult(scenario, calculationResult);
 
-        this.sldProperty = "data.styles.result";
-        this.coverageEnvelope = new ReferencedEnvelope(this.coverage.getEnvelope());
-        this.coveragePixelDimension = this.coverage.getGridGeometry().toCanonical().getGridRange2D();
-        // canonical needed if coverage is recreated
-        this.targetCRS = this.coverage.getCoordinateReferenceSystem2D();
+        var ctx = new ResultImageContext(
+            coverage,
+            scenario,
+            "data.styles.result",
+            new ReferencedEnvelope(coverage.getEnvelope()),
+            // canonical needed if coverage is recreated
+            coverage.getGridGeometry().toCanonical().getGridRange2D(),
+            coverage.getCoordinateReferenceSystem2D());
 
         crs = crs != null ? URLDecoder.decode(crs, StandardCharsets.UTF_8) :
                 props.getProperty(DATA_SOURCE_STR, DEFAULT_PROJECTION);
@@ -289,7 +284,7 @@ public class CalculationREST {
         MathTransform clientTransform =
             CRS.findMathTransform(coverage.getGridGeometry().getCoordinateReferenceSystem(), clientCRS);
 
-        NormalizationType normalizationType = this.scenario.getNormalization().getType();
+        NormalizationType normalizationType = scenario.getNormalization().getType();
         RasterNormalizer normalizer = normalizationFactory.getNormalizer(normalizationType);
 
         int[] areas = scenario.getAreaMatrixMap().keySet().stream().sorted().mapToInt(i -> i).toArray();
@@ -307,18 +302,18 @@ public class CalculationREST {
                     normalizer.apply(coverage, scenario.getNormalizationValue()[areaIndex]);
             };
 
-            renderedImages[areaIndex] = renderAreaImage(scenario.getAreas().get(areaId).getFeature(), normalizationValue);
+            renderedImages[areaIndex] = renderAreaImage(scenario.getAreas().get(areaId).getFeature(), normalizationValue, ctx);
             ++areaIndex;
         }
 
-        BufferedImage cimage = new BufferedImage(this.coveragePixelDimension.width, this.coveragePixelDimension.height, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage cimage = new BufferedImage(ctx.coveragePixelDimension().width, ctx.coveragePixelDimension().height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g2d = cimage.createGraphics();
         AffineTransform at = new AffineTransform();
         for(RenderedImage image : renderedImages) {
             g2d.drawRenderedImage(image, at);
         }
 
-        String extent = WebUtil.createExtent(JTS.transform(this.coverageEnvelope, clientTransform)).toString();
+        String extent = WebUtil.createExtent(JTS.transform(ctx.coverageEnvelope(), clientTransform)).toString();
 
         ByteArrayOutputStream baos = WebUtil.encode(cimage, "png");
         baos.flush();
@@ -333,26 +328,27 @@ public class CalculationREST {
         calcService.updateCalculation(calculationResult);
 
         return ok(baos.toByteArray(), IMAGE_PNG)
-            .header(CUSTOM_EXTENT_HEADER, WebUtil.createExtent(JTS.transform(this.coverageEnvelope, clientTransform)).toString())
+            .header(CUSTOM_EXTENT_HEADER, WebUtil.createExtent(JTS.transform(ctx.coverageEnvelope(), clientTransform)).toString())
             .build();
     }
 
     private RenderedImage renderAreaImage(
         SimpleFeature areaFeatureToRender,
-        double normalizationValue) throws Exception {
+        double normalizationValue,
+        ResultImageContext ctx) throws Exception {
 
-        MathTransform mt = CRS.findMathTransform(areaFeatureToRender.getBounds().getCoordinateReferenceSystem(), this.targetCRS);
+        MathTransform mt = CRS.findMathTransform(areaFeatureToRender.getBounds().getCoordinateReferenceSystem(), ctx.targetCRS());
         // "SLD" apparently needs to be instantiated anew for each render
         // maybe to do with JAI op threading?
         StyledLayerDescriptor sld =
-            WebUtil.getSLD(CalculationREST.class.getClassLoader().getResourceAsStream(props.getProperty(this.sldProperty)));
-        GridCoverage2D croppedArea = cropToScenarioArea(areaFeatureToRender, mt);
+            WebUtil.getSLD(CalculationREST.class.getClassLoader().getResourceAsStream(props.getProperty(ctx.sldProperty())));
+        GridCoverage2D croppedArea = cropToScenarioArea(areaFeatureToRender, mt, ctx);
 
         if(croppedArea == null)
             return null;
 
-        return WebUtil.renderNormalized(croppedArea, targetCRS,
-                        this.coverageEnvelope, this.coveragePixelDimension,
+        return WebUtil.renderNormalized(croppedArea, ctx.targetCRS(),
+                        ctx.coverageEnvelope(), ctx.coveragePixelDimension(),
                         sld, normalizationValue);
     }
 
@@ -373,7 +369,7 @@ public class CalculationREST {
     @Produces({"image/png"}) // for now
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Computes the difference between two calculations")
-    public Response getDifferenceImage(@Context HttpServletRequest req,
+    public Response getDifferenceImage(@Context SecurityContext sc,
                                        @PathParam("a") int baseId, @PathParam("b") int scenarioId,
                                        @QueryParam("max") Integer maxValue,
                                        @QueryParam("dynamic") boolean dynamic, @QueryParam("crs") String crs)
@@ -383,7 +379,7 @@ public class CalculationREST {
         maxValue = maxValue != null ? maxValue : 45;
 
         try {
-            var diff = getDiffCoverageFromCalcIds(calcService, req, baseId, scenarioId);
+            var diff = getDiffCoverageFromCalcIds(calcService, sc, baseId, scenarioId);
             return projectedPNGImageResponse(diff, crs, null, dynamic, maxValue);
         } catch (AccessDeniedException ax) {
             return status(Response.Status.UNAUTHORIZED).build();
@@ -398,7 +394,7 @@ public class CalculationREST {
     @Produces({"image/png"})
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Computes the difference between a calculation and an implicit baseline")
-    public Response getDifferenceImage(@Context HttpServletRequest req,
+    public Response getDifferenceImage(@Context SecurityContext sc,
                                        @PathParam("id") int scenarioId,
                                        @QueryParam("max") Integer maxValue,
                                        @DefaultValue("false") @QueryParam("reverse") boolean reverse,
@@ -409,7 +405,7 @@ public class CalculationREST {
         maxValue = maxValue != null ? maxValue : 45;
 
         try {
-            var diff = getImplicitDiffCoverageFromCalcId(calcService, req, scenarioId, reverse);
+            var diff = getImplicitDiffCoverageFromCalcId(calcService, sc, scenarioId, reverse);
             return projectedPNGImageResponse(diff, crs, null, dynamic, maxValue);
         } catch (AccessDeniedException ax) {
             return status(Response.Status.UNAUTHORIZED).build();
@@ -424,8 +420,8 @@ public class CalculationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Queues batch run of scenario calculations")
-    public BatchCalculationDto queueBatchCalculation(@Context HttpServletRequest req, String ids) {
-        if (req.getUserPrincipal() == null)
+    public BatchCalculationDto queueBatchCalculation(@Context SecurityContext sc, String ids) {
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         int[] idArray = WebUtil.intArrayParam(ids);
@@ -433,13 +429,13 @@ public class CalculationREST {
 
         for(int id : idArray) {
             var persistedScenario = scenarioService.findById(id);
-            if (!persistedScenario.getOwner().equals(req.getUserPrincipal().getName()))
+            if (!persistedScenario.getOwner().equals(sc.getUserPrincipal().getName()))
                 throw new ForbiddenException(FORBIDDEN_MESSAGE);
             scenarioNames.put(id, persistedScenario.getName());
         }
 
         BatchCalculation queuedBatchCalculation =
-            calcService.queueBatchCalculation(idArray, req.getUserPrincipal().getName(), null);
+            calcService.queueBatchCalculation(idArray, sc.getUserPrincipal().getName(), null);
         logger.log(Level.INFO, "Queuing batch calculation for ids: {0}", Arrays.toString(idArray));
 
         return new BatchCalculationDto(queuedBatchCalculation, scenarioNames);
@@ -451,9 +447,9 @@ public class CalculationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Queues batch run of scenario area calculations for the given scenario")
-    public BatchCalculationDto queueAreaBatchCalculation(@Context HttpServletRequest req, @PathParam("scenarioId") Integer id,
+    public BatchCalculationDto queueAreaBatchCalculation(@Context SecurityContext sc, @PathParam("scenarioId") Integer id,
                                                          ScenarioSplitOptions options) {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         Scenario persistedScenario = null;
@@ -462,7 +458,7 @@ public class CalculationREST {
 
         if(id != null) {
             persistedScenario = scenarioService.findById(id);
-            if (!persistedScenario.getOwner().equals(req.getUserPrincipal().getName()))
+            if (!persistedScenario.getOwner().equals(sc.getUserPrincipal().getName()))
                 throw new ForbiddenException(FORBIDDEN_MESSAGE);
         }
 
@@ -476,7 +472,7 @@ public class CalculationREST {
         int[] idArray = areaNames.keySet().stream().mapToInt(i -> i).toArray();
 
         BatchCalculation queuedBatchCalculation =
-            calcService.queueBatchCalculation(idArray, req.getUserPrincipal().getName(), options);
+            calcService.queueBatchCalculation(idArray, sc.getUserPrincipal().getName(), options);
         logger.log(Level.INFO, "Queuing batch area calculation for ids: {0}", Arrays.toString(idArray));
 
         return new BatchCalculationDto(queuedBatchCalculation, areaNames);
@@ -487,13 +483,13 @@ public class CalculationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Cancels batch calculation process")
-    public Response cancelBatchCalculation(@Context HttpServletRequest req, @PathParam("id") int id) {
-        var principal = req.getUserPrincipal();
+    public Response cancelBatchCalculation(@Context SecurityContext sc, @PathParam("id") int id) {
+        var principal = sc.getUserPrincipal();
         if (principal == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         try {
-            calcService.cancelBatchCalculation(req.getUserPrincipal(), id);
+            calcService.cancelBatchCalculation(sc.getUserPrincipal(), id);
             logger.log(Level.INFO, "Cancelling batch calculation run, id: {0}", id);
             return ok().build();
         } catch (NotFoundException nx) {
@@ -508,13 +504,13 @@ public class CalculationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Deletes batch calculation process entry")
-    public Response deleteBatchCalculation(@Context HttpServletRequest req, @PathParam("id") int id) {
-        var principal = req.getUserPrincipal();
+    public Response deleteBatchCalculation(@Context SecurityContext sc, @PathParam("id") int id) {
+        var principal = sc.getUserPrincipal();
         if (principal == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         try {
-            calcService.deleteBatchCalculationEntry(req.getUserPrincipal(), id);
+            calcService.deleteBatchCalculationEntry(sc.getUserPrincipal(), id);
             return ok().build();
         } catch (NotFoundException nx) {
             return status(Response.Status.NOT_FOUND).build();
@@ -530,24 +526,12 @@ public class CalculationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Returns a list of calculation matching the ROI of specified calculation")
-    public List<CalculationResultSliceDto> getCalculationsWithMatchingGeometry(@Context HttpServletRequest req,
+    public List<CalculationResultSliceDto> getCalculationsWithMatchingGeometry(@Context SecurityContext sc,
                                                                                @PathParam("id") int id) {
         var base = Optional.ofNullable(calcService.getCalculation(id)).orElseThrow(NotFoundException::new);
-        verifyAccessToCalculation(base, req.getUserPrincipal());
+        verifyAccessToCalculation(base, sc.getUserPrincipal());
 
-        return calcService.findAllMatchingCalculationsByUser(req.getUserPrincipal(), base);
-    }
-
-    @GET
-    @Path("/last-mask")
-    @Produces("image/png")
-    @RolesAllowed("GRP_SYMPHONY_ADMIN")
-    @Operation(summary = "Returns calculation mask for the last calculation (for debugging purposes)")
-    public Response getMask(@Context HttpServletRequest req) {
-        var session = req.getSession(false);
-        if (session == null)
-            return status(Response.Status.NO_CONTENT).build();
-        return ok(session.getAttribute("mask"), IMAGE_PNG).build();
+        return calcService.findAllMatchingCalculationsByUser(sc.getUserPrincipal(), base);
     }
 
     @POST
@@ -557,13 +541,13 @@ public class CalculationREST {
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Computes compound difference matrix (relative to an implicit baseline) for multiple calculations.\n" +
                           "Returns entity PK id (if successful)")
-    public Response multiComparison(@Context HttpServletRequest req, @PathParam("baselineName") String baselineName,
+    public Response multiComparison(@Context SecurityContext sc, @PathParam("baselineName") String baselineName,
                                     @Context UriInfo uriInfo, CompoundComparisonRequest request)
             throws SymphonyStandardAppException, SymphonyStandardSystemException {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
-        var principal = req.getUserPrincipal();
+        var principal = sc.getUserPrincipal();
 
         try {
             BaselineVersion baseline = baselineVersionService.getVersionByName(baselineName);
@@ -583,9 +567,9 @@ public class CalculationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Returns all compound comparisons for the given baseline")
-    public Response getCompoundComparisons(@Context HttpServletRequest req) {
+    public Response getCompoundComparisons(@Context SecurityContext sc) {
 
-        Principal principal = req.getUserPrincipal();
+        Principal principal = sc.getUserPrincipal();
 
         if(principal == null)
             return status(Response.Status.UNAUTHORIZED).build();
@@ -603,8 +587,8 @@ public class CalculationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Delete compound comparison with the given id")
-    public Response deleteCompoundComparison(@Context HttpServletRequest req, @PathParam("id") int id) {
-        return deleteCompoundComparisons(req, String.valueOf(id));
+    public Response deleteCompoundComparison(@Context SecurityContext sc, @PathParam("id") int id) {
+        return deleteCompoundComparisons(sc, String.valueOf(id));
     }
 
     @DELETE
@@ -613,8 +597,8 @@ public class CalculationREST {
     @RolesAllowed("GRP_SYMPHONY")
     @Operation(summary = "Delete compound comparisons with the given ids " +
                          "(expected as comma separated list provided as query parameter 'ids=')")
-    public Response deleteCompoundComparisons(@Context HttpServletRequest req, @QueryParam("ids") String ids) {
-        var principal = req.getUserPrincipal();
+    public Response deleteCompoundComparisons(@Context SecurityContext sc, @QueryParam("ids") String ids) {
+        var principal = sc.getUserPrincipal();
         if (principal == null)
             return status(Response.Status.UNAUTHORIZED).build();
 
@@ -632,13 +616,13 @@ public class CalculationREST {
     }
 
 
-    public static GridCoverage2D getDiffCoverageFromCalcIds(CalcService calcService, HttpServletRequest req, int baseId, int relativeId) throws SymphonyStandardAppException {
+    public static GridCoverage2D getDiffCoverageFromCalcIds(CalcService calcService, SecurityContext sc, int baseId, int relativeId) throws SymphonyStandardAppException {
         logger.log(Level.INFO, () -> String.format("Diffing base line calculations %d against calculation %d", baseId, relativeId));
 
         var base = Optional.ofNullable(calcService.getCalculation(baseId)).orElseThrow(NotFoundException::new);
         var scenario = Optional.ofNullable(calcService.getCalculation(relativeId)).orElseThrow(NotFoundException::new);
 
-        if (!hasAccess(base, req.getUserPrincipal()) || !hasAccess(scenario, req.getUserPrincipal()))
+        if (!hasAccess(base, sc.getUserPrincipal()) || !hasAccess(scenario, sc.getUserPrincipal()))
             throw new NotAuthorizedException("Unauthorized");
 
         try {
@@ -661,11 +645,11 @@ public class CalculationREST {
     }
 
     public static GridCoverage2D getImplicitDiffCoverageFromCalcId(
-        CalcService calcService, HttpServletRequest req, int relativeId, boolean reverse)
+        CalcService calcService, SecurityContext sc, int relativeId, boolean reverse)
         throws SymphonyStandardAppException {
         var scenario = Optional.ofNullable(calcService.getCalculation(relativeId)).orElseThrow(NotFoundException::new);
 
-        if (!hasAccess(scenario, req.getUserPrincipal()))
+        if (!hasAccess(scenario, sc.getUserPrincipal()))
             throw new NotAuthorizedException("Unauthorized");
 
         try {
@@ -684,21 +668,22 @@ public class CalculationREST {
         }
     }
 
-    public GridCoverage2D cropToScenarioArea(SimpleFeature areaFeature, MathTransform transform)
+    public GridCoverage2D cropToScenarioArea(SimpleFeature areaFeature, MathTransform transform,
+                                              ResultImageContext ctx)
         throws MismatchedDimensionException {
 
-        RenderedImage canvas = this.coverage.getRenderedImage();
+        RenderedImage canvas = ctx.coverage().getRenderedImage();
 
         // Weirdly, we cannot instantiate a BufferedImage directly since it's encapsulated to java.awt,
         // making it inaccessible to JAI operations.
-        // new BufferedImage(this.coveragePixelDimension.width, this.coveragePixelDimension.height,
+        // new BufferedImage(ctx.coveragePixelDimension().width, ctx.coveragePixelDimension().height,
         // BufferedImage.TYPE_INT_ARGB);   <- triggers error at runtime
 
         Geometry intersection = null;
         try {
             intersection = IntersectUtils.intersection(
                 JTS.transform((Geometry) areaFeature.getDefaultGeometry(), transform),
-                this.scenario.getGeometry().getEnvelope());
+                ctx.scenario().getGeometry().getEnvelope());
         } catch (Exception e) {/* ignore */}
 
         if(!(intersection instanceof GeometryCollection)) {
@@ -706,7 +691,7 @@ public class CalculationREST {
         }
 
         GridCoverageFactory gridCoverageFactory = new GridCoverageFactory();
-        Coverage featureCoverage = gridCoverageFactory.create("Raster", canvas, this.coverageEnvelope);
+        Coverage featureCoverage = gridCoverageFactory.create("Raster", canvas, ctx.coverageEnvelope());
 
         CoverageProcessor processor = new CoverageProcessor();
         ParameterValueGroup params = processor.getOperation("CoverageCrop").getParameters();

@@ -19,8 +19,6 @@ import java.util.Date;
 public abstract class RESTTest {
     private static final PropertiesService props = new PropertiesService();
 
-    protected static final String SESSION_COOKIE_NAME = "JSESSIONID";
-
     static {
         RestAssured.baseURI = getSymphonyOrSystemProperty("api.base_url");
         RestAssured.basePath = getSymphonyOrSystemProperty("api.base_path");

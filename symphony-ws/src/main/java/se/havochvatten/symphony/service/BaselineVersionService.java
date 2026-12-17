@@ -1,7 +1,6 @@
 package se.havochvatten.symphony.service;
 
 import jakarta.inject.Inject;
-import jakarta.servlet.http.HttpServletRequest;
 import se.havochvatten.symphony.dto.UserDto;
 import se.havochvatten.symphony.entity.BaselineVersion;
 import se.havochvatten.symphony.exception.SymphonyModelErrorCode;
