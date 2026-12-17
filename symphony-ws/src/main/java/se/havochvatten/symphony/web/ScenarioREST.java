@@ -13,6 +13,8 @@ import se.havochvatten.symphony.scenario.ScenarioSplitOptions;
 import se.havochvatten.symphony.service.CalcService;
 import se.havochvatten.symphony.dto.ScenarioAreaDto;
 import se.havochvatten.symphony.dto.ScenarioDto;
+import se.havochvatten.symphony.dto.FrontendErrorDto;
+import se.havochvatten.symphony.exception.SymphonyModelErrorCode;
 import se.havochvatten.symphony.entity.CalculationResult;
 import se.havochvatten.symphony.service.ScenarioService;
 
@@ -216,10 +218,19 @@ public class ScenarioREST {
             }
             return Response.noContent().build();
         } catch (NotFoundException nx) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return deleteError(Response.Status.NOT_FOUND, SymphonyModelErrorCode.SCENARIO_NOT_FOUND);
         } catch (ForbiddenException ax) {
-            return Response.status(Response.Status.FORBIDDEN).build();
+            return deleteError(Response.Status.FORBIDDEN, SymphonyModelErrorCode.SCENARIO_NOT_OWNED_BY_USER);
         }
+    }
+
+    // The same JSON body as SymphonyWSExceptionMapper, so the SPA can show errorMessage. Typed explicitly, because
+    // deleteScenario declares no media type.
+    private static Response deleteError(Response.Status status, SymphonyModelErrorCode code) {
+        return Response.status(status)
+            .entity(new FrontendErrorDto(code.getErrorKey(), code.getErrorMessage()))
+            .type(MediaType.APPLICATION_JSON_TYPE)
+            .build();
     }
 
     @DELETE

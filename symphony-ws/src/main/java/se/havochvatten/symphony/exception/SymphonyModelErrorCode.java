@@ -18,6 +18,8 @@ public enum SymphonyModelErrorCode implements SymphonyErrorCode {
     SENSITIVITY_MATRIX_NOT_OWNED_BY_USER("SENSITIVITY_MATRIX_NOT_OWNED_BY_USER", "The requested SensitivityMatrix is not owned by the user logged in"),
     SENSITIVITY_MATRIX_NAME_ALREADY_EXISTS("SENSITIVITY_MATRIX_NAME_ALREADY_EXISTS", "The SensitivityMatrix name already exists for owner and baseline"),
     NATIONAL_AREA_NOT_FOUND("NATIONAL_AREA_NOT_FOUND", "National area not found."),
+    SCENARIO_NOT_FOUND("SCENARIO_NOT_FOUND", "Scenario not found."),
+    SCENARIO_NOT_OWNED_BY_USER("SCENARIO_NOT_OWNED_BY_USER", "The scenario is not owned by the logged in user."),
     MAPPING_OBJECT_TO_POLYGON_STRING_ERROR("MAPPING_OBJECT_TO_POLYGON_STRING_ERROR", "Error when mappin object to polygon string"),
     AREA_TYPE_FIND_ERROR("AREA_TYPE_FIND_ERROR", "Error when finding areatype."),
     AREA_TYPE_SAVE_ERROR("AREA_TYPE_SAVE_ERROR", "Could not save areatype."),
