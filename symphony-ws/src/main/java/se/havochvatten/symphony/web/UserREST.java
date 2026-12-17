@@ -7,6 +7,7 @@ import org.geotools.geopkg.GeoPackage;
 import org.jboss.resteasy.plugins.providers.multipart.InputPart;
 import org.jboss.resteasy.plugins.providers.multipart.MultipartFormDataInput;
 import se.havochvatten.symphony.dto.AreaImportResponse;
+import se.havochvatten.symphony.dto.FrontendErrorDto;
 import se.havochvatten.symphony.dto.UserDefinedAreaDto;
 import se.havochvatten.symphony.exception.SymphonyModelErrorCode;
 import se.havochvatten.symphony.exception.SymphonyStandardAppException;
@@ -129,7 +130,16 @@ public class UserREST {
                                                   @Context UriInfo uriInfo,
                                                   @PathParam("key") String key)
         throws SymphonyStandardAppException {
-        var pkgPath = importStore.take(sc.getUserPrincipal().getName(), key).orElseThrow(NotFoundException::new);
+        var stored = importStore.take(sc.getUserPrincipal().getName(), key);
+        if (stored.isEmpty()) {
+            // The same JSON body as SymphonyWSExceptionMapper, so the SPA's error popup can show errorMessage
+            var code = SymphonyModelErrorCode.GEOPACKAGE_UPLOAD_NOT_FOUND;
+            return Response.status(Response.Status.NOT_FOUND)
+                .entity(new FrontendErrorDto(code.getErrorKey(), code.getErrorMessage()))
+                .type(MediaType.APPLICATION_JSON_TYPE)
+                .build();
+        }
+        var pkgPath = stored.get();
 
         AreaImportResponse response;
         try (var pkg = new GeoPackage(pkgPath.toFile())) {

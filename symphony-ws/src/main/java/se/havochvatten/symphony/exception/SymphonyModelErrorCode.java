@@ -41,6 +41,7 @@ public enum SymphonyModelErrorCode implements SymphonyErrorCode {
     GEOPACKAGE_OPEN_ERROR("GEOPACKAGE_OPEN_ERROR", "Failed to open GeoPackage"),
     NOT_A_GEOPACKAGE("NOT_A_GEOPACKAGE", "File not a GeoPackage"),
     GEOPACKAGE_MISSING_GEOMETRY("GEOPACKAGE_MISSING_GEOMETRY", "GeoPackage feature has no geometry"),
+    GEOPACKAGE_UPLOAD_NOT_FOUND("GEOPACKAGE_UPLOAD_NOT_FOUND", "The uploaded GeoPackage is no longer available, please upload it again."),
     GEOPACKAGE_READ_FEATURE_FAILURE("GEOPACKAGE_READ_FEATURE_FAILURE", "Failed reading features from " +
         "GeoPackage"),
     GEOPACKAGE_REPROJECTION_FAILED("GEOPACKAGE_REPROJECTION_FAILED", "Failed reprojection GeoPackage polygon"),
