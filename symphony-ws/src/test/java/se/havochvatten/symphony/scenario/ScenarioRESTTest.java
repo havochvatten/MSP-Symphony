@@ -129,6 +129,12 @@ public class ScenarioRESTTest extends RESTTest {
     }
 
     public static ExtractableResponse<Response> create(ScenarioDto s) {
+        // The scenario.ecosystems and scenario.pressures columns are NOT NULL in the production
+        // schema, so a scenario cannot be created without the arrays (callers set them later).
+        if (s.ecosystemsToInclude == null)
+            s.ecosystemsToInclude = new int[0];
+        if (s.pressuresToInclude == null)
+            s.pressuresToInclude = new int[0];
         return given()
                 .auth()
                 .preemptive()
