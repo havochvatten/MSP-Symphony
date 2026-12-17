@@ -17,7 +17,6 @@ import {
   IconDefinition
 } from '@fortawesome/free-solid-svg-icons';
 import { filter, map, Observable, take } from 'rxjs';
-import { trigger, style, transition, animate, keyframes } from '@angular/animations';
 
 import { environment } from '@src/environments/environment';
 import { State } from '@src/app/app-reducer';
@@ -38,23 +37,6 @@ type OpenState = 'MAIN' | 'USER' | 'NONE';
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
-  animations: [
-    trigger('openCloseMenu', [
-      transition(':enter', [
-        style({ transform: 'translateY(-100%)' }),
-        animate('0.3s cubic-bezier(0.0, 0.0, 0.2, 0.1)')
-      ]),
-      transition(':leave', [
-        animate(
-          '0.25s cubic-bezier(0.4, 0.0, 1, 1)',
-          keyframes([
-            style({ transform: 'translateY(0)' }),
-            style({ transform: 'translateY(-100%)' })
-          ])
-        )
-      ])
-    ])
-  ],
   standalone: false
 })
 export class HeaderComponent implements OnInit {

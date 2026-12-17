@@ -23,7 +23,7 @@
 <div class="header-menu-container" [class.is-open]="openState !== 'NONE'">
   @if (openState === 'USER') {
     <app-menu
-      @openCloseMenu
+      animate.leave="menu-leave"
       (navigate)="onMenuNavigation()"
       [menuItems]="(isLoggedIn$ | async) ? logOutUserMenu : publicMenu"
       menuLabel="Användarmeny"

@@ -11,7 +11,6 @@ import { TransferChangesComponent } from './transfer-changes.component';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSelectModule } from '@angular/material/select';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { FormsModule } from '@angular/forms';
 import { initialState as scenario } from '@data/scenario/scenario.reducers';
 import { provideZonelessChangeDetection } from '@angular/core';
@@ -23,7 +22,6 @@ describe('TransferChangesComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
-        BrowserAnimationsModule,
         FormsModule,
         MatSelectModule,
         MatRadioModule,
