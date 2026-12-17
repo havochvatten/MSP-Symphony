@@ -1,5 +1,6 @@
 package se.havochvatten.symphony.web;
 
+import jakarta.inject.Inject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.PostConstruct;
@@ -47,7 +48,7 @@ import static se.havochvatten.symphony.util.MetaDataUtil.readMetaData;
 public class DataLayerREST {
     private static final Logger logger = Logger.getLogger(DataLayerREST.class.getName());
 
-    @EJB
+    @Inject
     private PropertiesService props;
 
     @EJB
@@ -56,7 +57,7 @@ public class DataLayerREST {
     @EJB
     BaselineVersionService baselineVersionService;
 
-    @EJB
+    @Inject
     private SummaryModelConfigService summaryModelConfigService;
 
     private ImageCache cache;

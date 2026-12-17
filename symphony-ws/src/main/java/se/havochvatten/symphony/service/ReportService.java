@@ -10,6 +10,7 @@ import org.geotools.referencing.CRS;
 import org.geotools.referencing.crs.DefaultGeographicCRS;
 import org.opengis.referencing.FactoryException;
 import org.opengis.referencing.operation.TransformException;
+import se.havochvatten.symphony.appconfig.SerializedAccess;
 import se.havochvatten.symphony.calculation.ComparisonResult;
 import se.havochvatten.symphony.calculation.Operations;
 import se.havochvatten.symphony.calculation.SankeyChart;
@@ -19,11 +20,11 @@ import se.havochvatten.symphony.entity.*;
 import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import se.havochvatten.symphony.util.ODSStyles;
 
-import jakarta.ejb.EJB;
-import jakarta.ejb.Singleton;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 import java.io.*;
 import java.util.*;
 import java.util.logging.Logger;
@@ -32,7 +33,9 @@ import java.util.stream.IntStream;
 
 import static se.havochvatten.symphony.util.CalculationUtil.*;
 
-@Singleton
+@ApplicationScoped
+@SerializedAccess
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class ReportService {
     private static final Logger logger = Logger.getLogger(ReportService.class.getName());
 
@@ -70,11 +73,11 @@ public class ReportService {
         Map.entry("combined", "Combined dataset")
     );
 
-    @EJB
+    @Inject
     private Operations operations;
 
     @PersistenceContext(unitName = "symphonyPU")
-    public EntityManager em;
+    EntityManager em;
 
     @Inject
     MetaDataService metaDataService;
@@ -112,6 +115,10 @@ public class ReportService {
                         simpleStats[0].getNumSamples());
     }
 
+    // NOT_SUPPORTED: this can reach CalcService.recreateCoverageFromResult, which is still a bean-managed
+    // transaction EJB that begins its own transaction. WildFly forbids that inside a transaction that a CDI
+    // @Transactional interceptor started (WFTXN0084). Nothing here writes through this bean's own transaction.
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     public ReportResponseDto generateReportData(CalculationResult calc, boolean computeChart, String preferredLanguage)
         throws FactoryException, TransformException, SymphonyStandardAppException {
         var scenario = calc.getScenarioSnapshot();
@@ -205,6 +212,8 @@ public class ReportService {
         return diffs;
     }
 
+    // NOT_SUPPORTED for the same reason as generateReportData, which it calls on this.
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     public ComparisonReportResponseDto
         generateComparisonReportData(
             CalculationResult calcA,

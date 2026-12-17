@@ -1,5 +1,6 @@
 package se.havochvatten.symphony.web;
 
+import jakarta.inject.Inject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import se.havochvatten.symphony.entity.*;
@@ -23,7 +24,7 @@ import java.util.List;
 @RolesAllowed("GRP_SYMPHONY_ADMIN")
 @Tag(name ="/testutilapi")
 public class RESTTestUtilApi {
-    @EJB
+    @Inject
     PropertiesService props;
     @PersistenceContext(unitName = "symphonyPU")
     private EntityManager em;

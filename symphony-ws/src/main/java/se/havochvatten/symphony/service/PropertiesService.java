@@ -1,18 +1,13 @@
 package se.havochvatten.symphony.service;
 
-import jakarta.ejb.ConcurrencyManagement;
-import jakarta.ejb.ConcurrencyManagementType;
-import jakarta.ejb.Singleton;
-import jakarta.ejb.Startup;
+import jakarta.enterprise.context.ApplicationScoped;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.Properties;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-@Singleton
-@Startup
-@ConcurrencyManagement(ConcurrencyManagementType.BEAN)
+@ApplicationScoped
 public class PropertiesService {
     private static final Logger LOG = Logger.getLogger(PropertiesService.class.getName());
     private static final String DEFAULTS_RESOURCE = "/symphony-global.properties";
@@ -22,7 +17,7 @@ public class PropertiesService {
 
     // Because we do not depend on any other injected services use constructor instead of
     // @PostConstruct. This also makes it possible to use the service in tests without resorting
-    // to an EJB container.
+    // to a container.
     public PropertiesService() {
         Properties defaults = new Properties();
 

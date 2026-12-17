@@ -90,9 +90,9 @@ public class CalcService {
     BaselineVersionService baselineVersionService;
     @EJB
     DataLayerService data;
-    @EJB
+    @Inject
     PropertiesService props;
-    @EJB
+    @Inject
     Operations operations;
     @EJB
     ScenarioService scenarioService;

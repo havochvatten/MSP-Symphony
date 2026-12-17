@@ -1,13 +1,15 @@
 package se.havochvatten.symphony.service.normalizer;
 
+import se.havochvatten.symphony.appconfig.SerializedAccess;
 import se.havochvatten.symphony.calculation.Operations;
 import se.havochvatten.symphony.dto.NormalizationType;
 import se.havochvatten.symphony.service.PropertiesService;
 
-import jakarta.ejb.Singleton;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-@Singleton
+@ApplicationScoped
+@SerializedAccess
 public class NormalizerService {
     @Inject
     private PropertiesService props;

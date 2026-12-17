@@ -4,10 +4,12 @@ import it.geosolutions.jaiext.stats.Statistics;
 import org.apache.commons.lang3.time.StopWatch;
 import org.geotools.coverage.grid.GridCoverage2D;
 
-import jakarta.ejb.*;
+import jakarta.ejb.EJB;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
 import java.io.IOException;
 import java.util.Arrays;
 
@@ -34,11 +36,8 @@ import se.havochvatten.symphony.entity.Scenario;
 import se.havochvatten.symphony.service.normalizer.NormalizerService;
 import se.havochvatten.symphony.service.normalizer.PercentileNormalizer;
 
-import static jakarta.ejb.ConcurrencyManagementType.BEAN;
-
-@ConcurrencyManagement(BEAN)
-@Singleton
-@Startup
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class CalibrationService {
     private static final Logger logger = LoggerFactory.getLogger(CalibrationService.class);
 
@@ -46,7 +45,7 @@ public class CalibrationService {
     private final Operations operations;
 
     @PersistenceContext(unitName = "symphonyPU")
-    public EntityManager em;
+    EntityManager em;
 
     @EJB
     DataLayerService dataLayerService;

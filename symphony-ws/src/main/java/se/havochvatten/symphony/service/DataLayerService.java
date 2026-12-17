@@ -1,5 +1,6 @@
 package se.havochvatten.symphony.service;
 
+import jakarta.inject.Inject;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import org.geotools.coverage.grid.GridCoverage2D;
@@ -28,10 +29,10 @@ public class DataLayerService {
     @EJB
     BaselineVersionService baselineVersionService;
 
-    @EJB
+    @Inject
     PropertiesService props;
 
-    @EJB
+    @Inject
     SummaryModelConfigService summaryModelConfigService;
 
     /**

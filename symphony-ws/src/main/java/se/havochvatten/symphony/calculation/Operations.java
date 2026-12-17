@@ -18,10 +18,10 @@ import se.havochvatten.symphony.calculation.jai.CIA.CumulativeImpactDescriptor;
 import se.havochvatten.symphony.calculation.jai.CIA.CumulativeImpactOp;
 import se.havochvatten.symphony.calculation.jai.CIA.RarityAdjustedCumulativeImpactDescriptor;
 import se.havochvatten.symphony.calculation.jai.rescale2.Rescale2Descriptor;
+import se.havochvatten.symphony.appconfig.SerializedAccess;
 import se.havochvatten.symphony.dto.LayerType;
 
-import jakarta.ejb.Singleton;
-import jakarta.ejb.Startup;
+import jakarta.inject.Singleton;
 import javax.media.jai.*;
 import java.util.List;
 
@@ -37,7 +37,11 @@ class SymphonyCoverageProcessor extends CoverageProcessor {
     }
 }
 
-@Startup
+/**
+ * Every public method is serialised through {@link SerializedAccess}, as the EJB singleton's write lock was. The
+ * binding sits on the methods, not on the class: the GeoTools superclass has protected final methods, and a
+ * class-level binding on those is a CDI definition error.
+ */
 @Singleton
 public class Operations extends org.geotools.coverage.processing.Operations {
 
@@ -54,6 +58,15 @@ public class Operations extends org.geotools.coverage.processing.Operations {
         this.processor = new SymphonyCoverageProcessor();
     }
 
+    /** Overridden only to put the inherited method under the same serialised access as the others. */
+    @Override
+    @SerializedAccess
+    public Coverage add(final Coverage source, final double[] constants)
+        throws CoverageProcessingException {
+        return super.add(source, constants);
+    }
+
+    @SerializedAccess
     public Coverage subtract(final Coverage source0, final Coverage source1)
         throws CoverageProcessingException {
         final var subtract = processor.getOperation("Subtract");
@@ -63,6 +76,7 @@ public class Operations extends org.geotools.coverage.processing.Operations {
         return processor.doOperation(params);
     }
 
+    @SerializedAccess
     public Coverage divide(final Coverage source0, final Coverage source1)
         throws CoverageProcessingException {
         final var subtract = processor.getOperation("Divide");
@@ -73,6 +87,7 @@ public class Operations extends org.geotools.coverage.processing.Operations {
     }
 
     // Forked version of JAI-Ext's rescale operation with some extra functionality
+    @SerializedAccess
     public Coverage rescale(final Coverage source, double[] constants,
                              double[] offsets, ROI roi, double maxClamp, LayerType category)
         throws CoverageProcessingException {
@@ -90,6 +105,7 @@ public class Operations extends org.geotools.coverage.processing.Operations {
 
     /** Min/max jai-ext stats op for a single band, assuming default "NoData"-range */
     @Override
+    @SerializedAccess
     public Coverage extrema(Coverage source) throws CoverageProcessingException {
         return _stats(  source,
                         new int[]{0},
@@ -107,6 +123,7 @@ public class Operations extends org.geotools.coverage.processing.Operations {
        return processor.doOperation(params);
     }
 
+    @SerializedAccess
     public Statistics[][] stats(final Coverage source, int[] bands, Statistics.StatsType[] stats)
         throws CoverageProcessingException {
         return (Statistics[][]) ((GridCoverage2D) _stats(source, bands, stats, defaultNoDataRange)).getProperty(Statistics.STATS_PROPERTY);
@@ -115,6 +132,7 @@ public class Operations extends org.geotools.coverage.processing.Operations {
     /**
      * Zonal statistics for a single feature
      */
+    @SerializedAccess
     public ZoneGeometry zonalStats(final Coverage source, int[] bands, Statistics.StatsType[] stats, List<SimpleFeature> zoneList)
         throws CoverageProcessingException {
         final var statsOp = processor.getOperation("Zonal");
@@ -133,6 +151,7 @@ public class Operations extends org.geotools.coverage.processing.Operations {
     /** Computes a histogram for a single band */
     /** TODO: Investigate utilization of it.geosolutions.jaiext.stats.HistogramWrapper for
      *        access to useful helper methods that javax.media.jai.Histogram defines      */
+    @SerializedAccess
     public HistogramMode histogram(final Coverage source, double lowValue, double highValue, int numBins, Range noData)
         throws CoverageProcessingException  {
         processor.getOperation("histogram");
@@ -155,10 +174,12 @@ public class Operations extends org.geotools.coverage.processing.Operations {
         return (HistogramMode) ((Statistics[][]) result.getProperty(Statistics.STATS_PROPERTY))[0][0];
     }
 
+    @SerializedAccess
     public HistogramMode histogram(final Coverage source, double lowValue, double highValue, int numBins) {
         return histogram(source, lowValue, highValue, numBins, defaultNoDataRange);
     }
 
+    @SerializedAccess
     public GridCoverage2D cumulativeImpact(String operationName, GridCoverage2D ecoComponents, GridCoverage2D pressures,
                                            int[] actualEcosystemsToBeIncluded,
                                            int[] pressuresToInclude,

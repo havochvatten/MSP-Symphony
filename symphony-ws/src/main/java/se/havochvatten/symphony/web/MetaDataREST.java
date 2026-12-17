@@ -1,5 +1,6 @@
 package se.havochvatten.symphony.web;
 
+import jakarta.inject.Inject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.security.PermitAll;
@@ -30,7 +31,7 @@ public class MetaDataREST {
     @EJB
     ScenarioService scenarioService;
 
-    @EJB
+    @Inject
     PropertiesService props;
 
     @GET

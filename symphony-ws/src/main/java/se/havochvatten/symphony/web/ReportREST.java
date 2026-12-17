@@ -45,7 +45,7 @@ public class ReportREST {
     @Inject
     private CalcService calcService;
 
-    @EJB
+    @Inject
     PropertiesService props;
 
     @GET

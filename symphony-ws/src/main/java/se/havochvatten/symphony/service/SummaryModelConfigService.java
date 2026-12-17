@@ -3,8 +3,9 @@ package se.havochvatten.symphony.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.ejb.EJB;
-import jakarta.ejb.Singleton;
-import jakarta.ejb.Startup;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import se.havochvatten.symphony.appconfig.SerializedAccess;
 import se.havochvatten.symphony.dto.LayerType;
 import se.havochvatten.symphony.dto.Operation;
 import se.havochvatten.symphony.dto.SummaryModelConfig;
@@ -23,8 +24,8 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-@Singleton
-@Startup
+@ApplicationScoped
+@SerializedAccess
 public class SummaryModelConfigService {
 
     private static final Logger logger = Logger.getLogger(SummaryModelConfigService.class.getName());
@@ -33,7 +34,7 @@ public class SummaryModelConfigService {
     @EJB
     MetaDataService metaDataService;
 
-    @EJB
+    @Inject
     PropertiesService props;
 
     private Path summaryModelBaseDir;

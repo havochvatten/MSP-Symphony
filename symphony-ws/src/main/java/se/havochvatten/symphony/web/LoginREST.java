@@ -1,5 +1,6 @@
 package se.havochvatten.symphony.web;
 
+import jakarta.inject.Inject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
@@ -28,7 +29,7 @@ import java.security.Principal;
 public class LoginREST {
     private static final Logger LOG = LoggerFactory.getLogger(LoginREST.class);
 
-    @EJB
+    @Inject
     PropertiesService propertiesService;
 
     @EJB
