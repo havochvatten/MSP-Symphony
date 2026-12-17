@@ -1,51 +1,42 @@
 package se.havochvatten.symphony.calculation.batch;
 
-import jakarta.websocket.*;
+import jakarta.websocket.OnClose;
+import jakarta.websocket.OnOpen;
+import jakarta.websocket.Session;
+import jakarta.websocket.server.PathParam;
 import jakarta.websocket.server.ServerEndpoint;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 
+/**
+ * Pushes the progress of a batch calculation to the browsers listening to that batch. The batch
+ * runs in-process and publishes through {@link #send}; nothing is relayed between connections.
+ */
 @ServerEndpoint("/batch-status/{batchId}")
 public class BatchStatusEndpoint {
+    private static final BatchStatusRegistry<Session> REGISTRY = new BatchStatusRegistry<>();
 
-    private Session session;
-    private static final Set<BatchStatusEndpoint> listeners = ConcurrentHashMap.newKeySet();
-    private String lastStatus;
-
-    @OnMessage
-    public void onMessage(Session session, String message) {
-        lastStatus = message;
-        notify(message, this);
+    @OnOpen
+    public void onOpen(Session session, @PathParam("batchId") int batchId) {
+        REGISTRY.register(batchId, session);
     }
 
     @OnClose
-    public void onClose() {
-        listeners.remove(this);
+    public void onClose(Session session) {
+        REGISTRY.unregister(session);
     }
 
-    @OnOpen
-    public void onOpen(Session session, EndpointConfig endpointConfig) {
-        this.session = session;
-        listeners.add(this);
-        if(lastStatus != null) {
-            sendTo(lastStatus, session.getBasicRemote());
-        }
+    static void send(int batchId, String json) {
+        REGISTRY.send(batchId, json, BatchStatusEndpoint::sendText);
     }
 
-    private static void notify(String message, BatchStatusEndpoint sender) {
-        for (BatchStatusEndpoint listener : listeners) {
-            synchronized (listener) {
-                if (listener == sender) return;
-                sendTo(message, listener.session.getBasicRemote());
-            }
-        }
-    }
-
-    private static void sendTo(String message, RemoteEndpoint.Basic recipient) {
+    private static void sendText(Session session, String json) {
         try {
-            recipient.sendText(message);
-        } catch (Exception e) {
-            e.printStackTrace();
+            synchronized (session) {
+                session.getBasicRemote().sendText(json);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 }

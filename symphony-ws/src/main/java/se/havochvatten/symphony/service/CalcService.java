@@ -26,6 +26,8 @@ import org.opengis.referencing.operation.TransformException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import se.havochvatten.symphony.calculation.*;
+import se.havochvatten.symphony.calculation.batch.BatchCalculationQueued;
+import se.havochvatten.symphony.calculation.batch.BatchCalculationRunner;
 import se.havochvatten.symphony.calculation.jai.CIA.CumulativeImpactOp;
 import se.havochvatten.symphony.dto.*;
 import se.havochvatten.symphony.dto.SensitivityMatrix;
@@ -36,11 +38,8 @@ import se.havochvatten.symphony.exception.SymphonyStandardSystemException;
 import se.havochvatten.symphony.scenario.*;
 
 import jakarta.annotation.PostConstruct;
-import jakarta.batch.operations.JobOperator;
-import jakarta.batch.operations.NoSuchJobExecutionException;
-import jakarta.batch.runtime.BatchRuntime;
-import jakarta.batch.runtime.JobExecution;
 import jakarta.ejb.*;
+import jakarta.enterprise.event.Event;
 import javax.imageio.ImageWriteParam;
 import jakarta.inject.Inject;
 import javax.media.jai.ImageLayout;
@@ -110,6 +109,12 @@ public class CalcService {
 
     @Inject
     ReportService reportService;
+
+    @Inject
+    BatchCalculationRunner batchRunner;
+
+    @Inject
+    Event<BatchCalculationQueued> batchQueued;
 
     @PostConstruct
     void setup() {
@@ -674,14 +679,10 @@ public class CalcService {
         em.persist(batchCalculation);
         em.flush();
 
-        JobOperator jobOperator = BatchRuntime.getJobOperator();
-        Properties jobParameters = new Properties();
+        batchCalculation.setExecutionId(batchCalculation.getId());
 
-        jobParameters.setProperty("batchCalculationId", String.valueOf(batchCalculation.getId()));
-
-        long executionId = jobOperator.start("calculateBatch", jobParameters);
-        batchCalculation.setExecutionId((int) executionId);
-        em.merge(batchCalculation);
+        // Observed after the commit, so the runner finds the row
+        batchQueued.fire(new BatchCalculationQueued(batchCalculation.getId()));
 
         return batchCalculation;
     }
@@ -691,17 +692,14 @@ public class CalcService {
 
         BatchCalculation batchCalculation = getBatchCalculationStatusAuthorized(userPrincipal, id);
 
-        if(isBatchCalculationRunning(batchCalculation.getExecutionId())) {
-            JobOperator jobOperator = BatchRuntime.getJobOperator();
-            jobOperator.stop(batchCalculation.getExecutionId());
-        }
+        batchRunner.cancel(batchCalculation.getId());
     }
 
     public void deleteBatchCalculationEntry(Principal userPrincipal, int id)
         throws SymphonyStandardAppException, NotFoundException, NotAuthorizedException {
         BatchCalculation batchCalculation = getBatchCalculationStatusAuthorized(userPrincipal, id);
 
-        if(isBatchCalculationRunning(batchCalculation.getExecutionId()))
+        if(isBatchCalculationRunning(batchCalculation))
             throw new SymphonyStandardAppException(
                 SymphonyModelErrorCode.BATCH_CALCULATION_JOB_RUNNING,
                 SymphonyModelErrorCode.BATCH_CALCULATION_JOB_RUNNING.getErrorMessage());
@@ -710,17 +708,8 @@ public class CalcService {
         }
     }
 
-    public boolean isBatchCalculationRunning(int executionId) {
-        JobOperator jobOperator = BatchRuntime.getJobOperator();
-        JobExecution execution;
-
-        try {
-            execution = jobOperator.getJobExecution(executionId);
-        } catch (NoSuchJobExecutionException e) {
-            return false;
-        }
-
-        return execution.getBatchStatus() == jakarta.batch.runtime.BatchStatus.STARTED;
+    public boolean isBatchCalculationRunning(BatchCalculation batchCalculation) {
+        return batchRunner.isRunning(batchCalculation.getId());
     }
 
     private ImageLayout getImageLayout(Envelope envelope) {

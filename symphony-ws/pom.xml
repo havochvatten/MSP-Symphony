@@ -25,7 +25,6 @@
         <version.resteasy-core>6.2.12.Final</version.resteasy-core>
         <version.java.lang3>3.22.0</version.java.lang3>
         <version.jts>1.18.2</version.jts> <!--Sync with GeoTools JTS dependency -->
-        <version.jberet>3.1.0.Final</version.jberet>
         <version.jmh>1.37</version.jmh>
         <version.maven.min>3.9.9</version.maven.min>
     </properties>
@@ -242,18 +241,6 @@
             <artifactId>json-path-gpath</artifactId>
             <version>${version.rest.assured}</version>
             <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>jakarta.batch</groupId>
-            <artifactId>jakarta.batch-api</artifactId>
-            <version>2.1.1</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.jberet</groupId>
-            <artifactId>jberet-core</artifactId>
-            <version>${version.jberet}</version>
-            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>com.github.miachm.sods</groupId>
