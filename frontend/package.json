@@ -57,10 +57,10 @@
     "uuid": "^14.0.3"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "^21.2.31",
+    "@angular-devkit/build-angular": "^21.2.33",
     "@angular-eslint/builder": "^21.4.0",
     "@angular-eslint/schematics": "^21.4.0",
-    "@angular/cli": "^21.2.31",
+    "@angular/cli": "^21.2.33",
     "@angular/compiler-cli": "^21.2.27",
     "@angular/language-service": "^21.2.27",
     "@eslint/js": "^10.0.1",
