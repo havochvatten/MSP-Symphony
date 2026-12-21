@@ -377,6 +377,16 @@
     </profiles>
 
     <build>
+        <testResources>
+            <!-- src/test/resources is a git submodule, the public test data repository. Test files that belong to
+                 this repository live in src/test/fixtures. -->
+            <testResource>
+                <directory>src/test/resources</directory>
+            </testResource>
+            <testResource>
+                <directory>src/test/fixtures</directory>
+            </testResource>
+        </testResources>
         <pluginManagement>
             <plugins>
                 <plugin>
@@ -454,15 +464,20 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <!-- The last flag: Mockito loads its agent into the running JVM, and Java 21 warns about that -->
                     <argLine>@{argLine} -Xmx2G
                         --add-exports=java.base/sun.nio.ch=ALL-UNNAMED
                         --add-opens=java.base/java.lang=ALL-UNNAMED
                         --add-opens=java.base/java.lang.reflect=ALL-UNNAMED
                         --add-opens=java.base/java.io=ALL-UNNAMED
                         --add-exports=jdk.unsupported/sun.misc=ALL-UNNAMED
+                        -XX:+EnableDynamicAgentLoading
                     </argLine>
                     <systemPropertyVariables>
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
+                        <!-- Tests read their own Symphony settings, never the machine's. A -Dse.symphony.global
+                             on the mvn command line still takes precedence. -->
+                        <se.symphony.global>${project.basedir}/src/test/fixtures/symphony-test.properties</se.symphony.global>
                     </systemPropertyVariables>
                     <!-- Run all tests by default -->
                 </configuration>
