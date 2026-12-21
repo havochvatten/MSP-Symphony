@@ -362,7 +362,7 @@ public class CalcService {
             scenario.getPressuresToInclude(), areas, matrixResponse, scenario.getOperationOptions(), null, coastalComplement != null);
 
         // Trigger actual calculation since GeoTiffWriter requests tiles in the same thread otherwise
-        var ignored = ((PlanarImage) coverage.getRenderedImage()).getTiles();
+        var ignored = TilePrefetch.computeAllTiles((PlanarImage) coverage.getRenderedImage());
 
         ScenarioChanges sc = new ScenarioChanges(scenario.getChangeMap(), new HashMap<>());
 
@@ -391,7 +391,7 @@ public class CalcService {
         throws SymphonyStandardAppException {
 
         GridCoverage2D coverage = getImplicitBaselineCoverage(calc);
-        Raster[] tmp = ((PlanarImage) coverage.getRenderedImage()).getTiles(); // trigger calculation
+        Raster[] tmp = TilePrefetch.computeAllTiles((PlanarImage) coverage.getRenderedImage()); // trigger calculation
 
         CalculationResult implicitCalc = new CalculationResult(coverage);
 
@@ -439,7 +439,7 @@ public class CalcService {
 
             for (CalculationResult calc : calcResults) {
                 GridCoverage2D implicitBaseline = getImplicitBaselineCoverage(calc);
-                tmp = ((PlanarImage) implicitBaseline.getRenderedImage()).getTiles(); // trigger calculation
+                tmp = TilePrefetch.computeAllTiles((PlanarImage) implicitBaseline.getRenderedImage()); // trigger calculation
 
                 double[][] baselineImpact = (double[][]) implicitBaseline.getProperty(CumulativeImpactOp.IMPACT_MATRIX_PROPERTY_NAME),
                     differentiaImpact = reportService.calculateDifferentialImpactMatrix(baselineImpact, calc.getImpactMatrix());
@@ -634,7 +634,7 @@ public class CalcService {
             areas, scenario.getMatrixResponse(), calc.getOperationOptions(), scenario, coastalComplement != null);
 
         // Trigger calculation to populate impact matrix
-        var ignore = ((PlanarImage) coverage.getRenderedImage()).getTiles();
+        var ignore = TilePrefetch.computeAllTiles((PlanarImage) coverage.getRenderedImage());
 
         updateCalculationData(calc.getId(), coverage);
 

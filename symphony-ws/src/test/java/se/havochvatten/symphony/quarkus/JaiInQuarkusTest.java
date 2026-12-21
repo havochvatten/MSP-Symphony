@@ -6,6 +6,7 @@ import org.geotools.coverage.grid.GridCoverage2D;
 import org.junit.jupiter.api.Test;
 import se.havochvatten.symphony.calculation.MatrixMask;
 import se.havochvatten.symphony.calculation.Operations;
+import se.havochvatten.symphony.calculation.TilePrefetch;
 import se.havochvatten.symphony.calculation.jai.CIA.CumulativeImpactOp;
 
 import javax.media.jai.ImageLayout;
@@ -40,7 +41,7 @@ class JaiInQuarkusTest {
             new int[]{0}, new int[]{0}, new double[][][]{{{}}, {{1.0}}}, new ImageLayout(layer), mask, null);
 
         // Runs the calculation, as CalcService does
-        ((PlanarImage) result.getRenderedImage()).getTiles();
+        TilePrefetch.computeAllTiles((PlanarImage) result.getRenderedImage());
         Raster raster = result.getRenderedImage().getData();
         assertEquals(1, raster.getNumBands());
         assertArrayEquals(new int[]{10000, 0, 0, 10000}, raster.getSamples(0, 0, 2, 2, 0, new int[4]));
