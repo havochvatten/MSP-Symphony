@@ -8,7 +8,6 @@ import org.junit.Before;
 import org.junit.Test;
 import se.havochvatten.symphony.dto.CalculationAreaDto;
 import se.havochvatten.symphony.dto.SensMatrixDto;
-import se.havochvatten.symphony.dto.UserLoginDto;
 
 import java.util.List;
 
@@ -21,19 +20,7 @@ public class CalculationAreaRESTTest extends RESTTest {
 
     @Before
     public void before() {
-        String endpoint = endpoint("/login");
-
-        String uid = getUsername();
-        String pwd = getPassword();
-        UserLoginDto userLogin = new UserLoginDto();
-        userLogin.setUsername(uid);
-        userLogin.setPassword(pwd);
-
-        Response response = given().
-                when().
-                header("Content-Type", "application/json").
-                body(userLogin).
-                post(endpoint);
+        Response response = formLogin(getUsername(), getPassword());
         assertThat(response.getStatusCode(), is(200));
     }
 

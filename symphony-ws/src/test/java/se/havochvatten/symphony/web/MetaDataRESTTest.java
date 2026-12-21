@@ -9,7 +9,6 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import se.havochvatten.symphony.dto.MetadataComponentDto;
-import se.havochvatten.symphony.dto.UserLoginDto;
 
 import java.io.IOException;
 
@@ -19,19 +18,7 @@ import static org.junit.Assert.assertEquals;
 public class MetaDataRESTTest extends RESTTest {
     @Before
     public void before() {
-        String endpoint = endpoint("/login");
-
-        String uid = getUsername();
-        String pwd = getPassword();
-        UserLoginDto userLogin = new UserLoginDto();
-        userLogin.setUsername(uid);
-        userLogin.setPassword(pwd);
-
-        Response response = given().
-            when().
-            header("Content-Type", "application/json").
-            body(userLogin).
-            post(endpoint);
+        Response response = formLogin(getUsername(), getPassword());
         assertEquals(200, response.getStatusCode());
     }
 

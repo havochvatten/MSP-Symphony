@@ -3,6 +3,7 @@ package se.havochvatten.symphony.web;
 import io.restassured.RestAssured;
 import io.restassured.config.ObjectMapperConfig;
 import io.restassured.parsing.Parser;
+import io.restassured.response.Response;
 import org.geotools.geometry.jts.JTSFactoryFinder;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
@@ -59,6 +60,15 @@ public abstract class RESTTest {
             return System.getProperty(name);
         else
             throw new RuntimeException("Property " + name + " not found!");
+    }
+
+    /** Logs in as the SPA does: a form post to /login, answered with the session cookie. */
+    protected static Response formLogin(String username, String password) {
+        return RestAssured.given()
+            .contentType("application/x-www-form-urlencoded")
+            .formParam("username", username)
+            .formParam("password", password)
+            .post(endpoint("/login"));
     }
 
     protected static String endpoint(String pathSuffix) {

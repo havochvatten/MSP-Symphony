@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { Observable, Subscription } from 'rxjs';
@@ -18,10 +18,12 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 export class LoginComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly store = inject<Store<State>>(Store);
+  private readonly cdr = inject(ChangeDetectorRef);
   public brandingService = inject(BrandingService);
 
   loginForm = this.fb.nonNullable.group({
-    username: ['', Validators.required],
+    // Only spaces is no user name
+    username: ['', [Validators.required, Validators.pattern(/\S/)]],
     password: ['', Validators.required],
     standalone: false
   });
@@ -47,6 +49,7 @@ export class LoginComponent implements OnInit, OnDestroy {
             value.status === 401
               ? 'login.error.invalid-credentials'
               : 'login.error.system-unavailable';
+          this.cdr.markForCheck();
         }
       });
 
@@ -66,7 +69,8 @@ export class LoginComponent implements OnInit, OnDestroy {
     if (this.loginForm.valid && this.loginForm.value.username && this.loginForm.value.password) {
       this.store.dispatch(
         UserActions.loginUser({
-          username: this.loginForm.value.username,
+          // Easily pasted along with the name. A password can really start or end with a space
+          username: this.loginForm.value.username.trim(),
           password: this.loginForm.value.password
         })
       );
