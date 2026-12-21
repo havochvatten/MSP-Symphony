@@ -48,7 +48,7 @@ public class SummaryModelConfigService {
             summaryModelBaseDir = Path.of(props.getProperty("data.summary_models_dir"));
             if (!Files.isDirectory(summaryModelBaseDir)) {
                 logger.warning("Summary models directory not found or not a directory: " + summaryModelBaseDir
-                    + " — starting with no summary models loaded.");
+                    + " - starting with no summary models loaded.");
                 return;
             }
             loadAllBaselines();

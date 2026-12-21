@@ -14,7 +14,6 @@ import se.havochvatten.symphony.service.ReportService;
 import se.havochvatten.symphony.util.RequestLocale;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.EJB;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;

@@ -70,8 +70,11 @@ import static se.havochvatten.symphony.util.CalculationUtil.*;
  * <p>
  * In contrast to the JAI calculation operation this class is spatially aware.
  * <p>
- * Calls run without a transaction (a caller's transaction is suspended), and every write runs in a
- * transaction of its own through {@link NewTransaction}, as the bean-managed transactions did before.
+ * Calls run without a transaction (a caller's transaction is suspended). The writes that were bean-managed
+ * transactions before run in a transaction of their own through {@link NewTransaction};
+ * {@link #queueBatchCalculation} and {@link #removeCalculationTiffOlderThan} write in a transaction of the
+ * caller or a new one (REQUIRED). Code inside a {@link NewTransaction} block must not call an interceptable
+ * method of this bean: the class-level NOT_SUPPORTED would suspend the new transaction for that call.
  */
 @ApplicationScoped
 @Transactional(Transactional.TxType.NOT_SUPPORTED)
@@ -759,7 +762,7 @@ public class CalcService {
         try {
             byte[] tiff = writeGeoTiff(coverage); // before the transaction, the work in it cannot throw IOException
             newTransaction.run(() -> {
-                var calculation = getCalculation(calculationId);
+                var calculation = em.find(CalculationResult.class, calculationId);
                 calculation.setRasterData(tiff);
                 double[][] impactMatrix = (double[][]) coverage.getProperty(CumulativeImpactOp.IMPACT_MATRIX_PROPERTY_NAME);
                 calculation.setImpactMatrix(impactMatrix);
@@ -779,7 +782,7 @@ public class CalcService {
             .executeUpdate();
     }
 
-    String makeCalculationName(Scenario scenario) {
+    private String makeCalculationName(Scenario scenario) {
         var previousCalc = scenario.getLatestCalculation();
         if (previousCalc == null)
             return scenario.getName();
@@ -793,7 +796,7 @@ public class CalcService {
         }
     }
 
-    public String findSequentialUniqueName(String scenarioName, List<String> previousNames, int counter) {
+    public static String findSequentialUniqueName(String scenarioName, List<String> previousNames, int counter) {
         var tentativeName = makeNumberedCalculationName(scenarioName, counter);
         if (!previousNames.contains(tentativeName))
             return tentativeName;
@@ -801,7 +804,7 @@ public class CalcService {
             return findSequentialUniqueName(scenarioName, previousNames, counter+1);
     }
 
-    private String makeNumberedCalculationName(String name, int n) {
+    private static String makeNumberedCalculationName(String name, int n) {
         return String.format("%s (%d)", name, n);
     }
 

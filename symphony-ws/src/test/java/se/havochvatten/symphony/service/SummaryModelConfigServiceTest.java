@@ -225,7 +225,7 @@ public class SummaryModelConfigServiceTest {
 
     @Test
     public void validate_stepReferencesInputWithHigherOrder_configNotRegistered() throws Exception {
-        // B (order 10) references A (order 20) — forward reference
+        // B (order 10) references A (order 20) - forward reference
         writeJson("bl1", "ecosystem", "broken", """
             {"steps": [
               {"name": "A", "order": 20, "operation": "MEAN", "bands": [0]},
