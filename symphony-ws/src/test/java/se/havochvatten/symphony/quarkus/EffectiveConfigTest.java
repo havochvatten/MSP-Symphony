@@ -44,4 +44,11 @@ class EffectiveConfigTest {
     void sessionCookieIsRenewedAfterOneDay() {
         assertEquals(Duration.ofDays(1), http.auth().form().newCookieInterval());
     }
+
+    /** Without it, opening a connection to a database server that accepts it but never answers takes forever. */
+    @Test
+    void databaseDriverLoginTimeoutIs5s() {
+        assertEquals("5", ConfigProvider.getConfig()
+            .getValue("quarkus.datasource.jdbc.additional-jdbc-properties.loginTimeout", String.class));
+    }
 }
