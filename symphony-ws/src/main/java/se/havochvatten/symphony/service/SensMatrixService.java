@@ -8,8 +8,9 @@ import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import se.havochvatten.symphony.mapper.EntityToSensMatrixDtoMapper;
 import se.havochvatten.symphony.mapper.SensMatrixDtoToEntityMapper;
 
-import jakarta.ejb.EJB;
-import jakarta.ejb.Stateless;
+import jakarta.inject.Inject;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.security.Principal;
@@ -17,15 +18,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class SensMatrixService {
     @PersistenceContext(unitName = "symphonyPU")
     private EntityManager em;
 
-    @EJB
+    @Inject
     BaselineVersionService baselineVersionService;
 
-    @EJB
+    @Inject
     MetaDataService metaDataService;
 
     public List<SensMatrixDto> findSensMatrixDtos(String baselineName, String preferredLanguage) {

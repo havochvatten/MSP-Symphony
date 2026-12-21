@@ -26,6 +26,7 @@ import se.havochvatten.symphony.entity.CalculationArea;
 import se.havochvatten.symphony.entity.Scenario;
 import se.havochvatten.symphony.entity.ScenarioArea;
 import se.havochvatten.symphony.exception.SymphonyModelErrorCode;
+import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import se.havochvatten.symphony.exception.SymphonyStandardSystemException;
 import se.havochvatten.symphony.scenario.BandChange;
 import se.havochvatten.symphony.scenario.BandChangeEntity;
@@ -33,8 +34,7 @@ import se.havochvatten.symphony.scenario.ScenarioCopyOptions;
 import se.havochvatten.symphony.scenario.ScenarioSplitOptions;
 import se.havochvatten.symphony.util.Util;
 
-import jakarta.ejb.EJB;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import javax.media.jai.ROI;
 import javax.media.jai.ROIShape;
@@ -50,7 +50,8 @@ import java.security.Principal;
 import java.util.*;
 import java.util.stream.Stream;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class ScenarioService {
     private static final Logger LOG = LoggerFactory.getLogger(ScenarioService.class);
     private static final double MAX_IMPACT_VALUE = 250.0;
@@ -69,13 +70,13 @@ public class ScenarioService {
         this.operations = operations;
     }
 
-    @EJB
+    @Inject
     private CalculationAreaService calculationAreaService;
 
-    @EJB
+    @Inject
     private UserService userService;
 
-    @EJB
+    @Inject
     private BaselineVersionService baselineVersionService;
 
     public Scenario findById(int id) {
@@ -122,14 +123,12 @@ public class ScenarioService {
         return em.merge(updated);
     }
 
-    @Transactional
     public ScenarioArea updateArea(ScenarioArea updated) {
         em.merge(updated);
         em.flush();
         return updated;
     }
 
-    @Transactional
     public ScenarioArea updateArea(ScenarioArea updated, Integer calculationAreaId) {
         if(calculationAreaId != null) {
             CalculationArea calculationArea = calculationAreaService.findCalculationArea(calculationAreaId);
@@ -324,7 +323,6 @@ public class ScenarioService {
         }
     }
 
-    @Transactional
     public int[] split(Scenario scenario, ScenarioSplitOptions options) {
         JsonNode commonChanges = scenario.getChanges();
         List<ScenarioArea> areas = scenario.getAreas();

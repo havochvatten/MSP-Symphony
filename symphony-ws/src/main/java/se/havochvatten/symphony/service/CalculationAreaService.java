@@ -15,8 +15,9 @@ import se.havochvatten.symphony.mapper.CalculationAreaMapper;
 import se.havochvatten.symphony.entity.Scenario;
 import se.havochvatten.symphony.entity.ScenarioArea;
 
-import jakarta.ejb.EJB;
-import jakarta.ejb.Stateless;
+import jakarta.inject.Inject;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
@@ -28,20 +29,21 @@ import static se.havochvatten.symphony.mapper.AreaSelectionResponseDtoMapper.map
 import static se.havochvatten.symphony.util.CalculationUtil.jsonListToGeometryList;
 import static se.havochvatten.symphony.util.CalculationUtil.jsonToGeometry;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class CalculationAreaService {
     private static final ObjectMapper mapper = new ObjectMapper();
 
     @PersistenceContext(unitName = "symphonyPU")
-    public EntityManager em;
+    EntityManager em;
 
-    @EJB
+    @Inject
     BaselineVersionService baselineVersionService;
 
-    @EJB
+    @Inject
     CalcAreaSensMatrixService calcAreaSensMatrixService;
 
-    @EJB
+    @Inject
     MetaDataService metadataService;
 
     /**

@@ -1,20 +1,21 @@
 package se.havochvatten.symphony.service;
 
 import jakarta.inject.Inject;
-import jakarta.servlet.http.HttpServletRequest;
 import se.havochvatten.symphony.dto.UserDto;
 import se.havochvatten.symphony.entity.BaselineVersion;
 import se.havochvatten.symphony.exception.SymphonyModelErrorCode;
 import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.PersistenceContext;
 import java.util.Date;
 import java.util.List;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class BaselineVersionService {
     @PersistenceContext(unitName = "symphonyPU")
     private EntityManager em;

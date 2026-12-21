@@ -2,9 +2,9 @@ package se.havochvatten.symphony.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
-import jakarta.ejb.EJB;
-import jakarta.ejb.Singleton;
-import jakarta.ejb.Startup;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import se.havochvatten.symphony.appconfig.SerializedAccess;
 import se.havochvatten.symphony.dto.LayerType;
 import se.havochvatten.symphony.dto.Operation;
 import se.havochvatten.symphony.dto.SummaryModelConfig;
@@ -23,17 +23,17 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-@Singleton
-@Startup
+@ApplicationScoped
+@SerializedAccess
 public class SummaryModelConfigService {
 
     private static final Logger logger = Logger.getLogger(SummaryModelConfigService.class.getName());
     private static final List<String> CATEGORIES = List.of("ecosystem", "pressure");
 
-    @EJB
+    @Inject
     MetaDataService metaDataService;
 
-    @EJB
+    @Inject
     PropertiesService props;
 
     private Path summaryModelBaseDir;
@@ -48,7 +48,7 @@ public class SummaryModelConfigService {
             summaryModelBaseDir = Path.of(props.getProperty("data.summary_models_dir"));
             if (!Files.isDirectory(summaryModelBaseDir)) {
                 logger.warning("Summary models directory not found or not a directory: " + summaryModelBaseDir
-                    + " — starting with no summary models loaded.");
+                    + " - starting with no summary models loaded.");
                 return;
             }
             loadAllBaselines();

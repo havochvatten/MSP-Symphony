@@ -25,8 +25,9 @@ import se.havochvatten.symphony.exception.SymphonyModelErrorCode;
 import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import se.havochvatten.symphony.mapper.UserDefinedAreaDtoMapper;
 
-import jakarta.ejb.EJB;
-import jakarta.ejb.Stateless;
+import jakarta.inject.Inject;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.io.File;
@@ -36,7 +37,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class UserService {
     private static final Logger LOG = LoggerFactory.getLogger(UserService.class);
 
@@ -44,7 +46,7 @@ public class UserService {
     private EntityManager em;
     private static final ObjectMapper mapper = new ObjectMapper();
 
-    @EJB
+    @Inject
     private BaselineVersionService baselineVersionService;
 
     /**

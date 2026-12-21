@@ -10,14 +10,14 @@ import se.havochvatten.symphony.mapper.CalcAreaSensMatrixMapper;
 import se.havochvatten.symphony.service.CalcAreaSensMatrixService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.EJB;
+import jakarta.inject.Inject;
 import jakarta.ejb.Stateless;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
+import jakarta.ws.rs.core.SecurityContext;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +28,7 @@ import java.util.List;
 @Path("calculationareasensmatrix")
 @RolesAllowed("GRP_SYMPHONY")
 public class CalcAreaSensMatrixREST {
-    @EJB
+    @Inject
     CalcAreaSensMatrixService calcAreaSensMatrixService;
 
     @GET
@@ -96,12 +96,12 @@ public class CalcAreaSensMatrixREST {
             "current user")
     @Produces({MediaType.APPLICATION_JSON})
     @Path("/user/{baselineName}")
-    public List<CalcAreaSensMatrixDto> findByBaselineAndOwner(@Context HttpServletRequest req, @PathParam(
+    public List<CalcAreaSensMatrixDto> findByBaselineAndOwner(@Context SecurityContext sc, @PathParam(
             "baselineName") String baselineName) {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException("Null principal");
 
-        return calcAreaSensMatrixService.findByBaselineAndOwner(baselineName, req.getUserPrincipal());
+        return calcAreaSensMatrixService.findByBaselineAndOwner(baselineName, sc.getUserPrincipal());
     }
 
     @GET
@@ -109,13 +109,13 @@ public class CalcAreaSensMatrixREST {
             "current user and areaId")
     @Produces({MediaType.APPLICATION_JSON})
     @Path("/user/{baselineName}/{areaId}")
-    public List<CalcAreaSensMatrixDto> findByBaselineAndOwnerAndAreaId(@Context HttpServletRequest req,
+    public List<CalcAreaSensMatrixDto> findByBaselineAndOwnerAndAreaId(@Context SecurityContext sc,
                                                                        @PathParam("baselineName") String baselineName,
                                                                        @PathParam("areaId") int areaId) {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException("Null principal");
 
         return CalcAreaSensMatrixMapper.mapToDtos(calcAreaSensMatrixService.findByBaselineAndOwnerAndArea(
-                baselineName, req.getUserPrincipal(), areaId));
+                baselineName, sc.getUserPrincipal(), areaId));
     }
 }

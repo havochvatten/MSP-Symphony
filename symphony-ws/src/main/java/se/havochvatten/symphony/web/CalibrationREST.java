@@ -17,14 +17,13 @@ import se.havochvatten.symphony.service.CalibrationService;
 import se.havochvatten.symphony.service.PropertiesService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.EJB;
 import jakarta.inject.Inject;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.CacheControl;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.SecurityContext;
 import java.io.IOException;
 import java.util.Map;
 
@@ -41,7 +40,7 @@ import java.util.Map;
 public class CalibrationREST {
     private static final Logger LOG = LoggerFactory.getLogger(CalibrationREST.class);
 
-    @EJB
+    @Inject
     BaselineVersionService baselineVersionService;
 
     @Inject
@@ -62,7 +61,7 @@ public class CalibrationREST {
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Gets baseline-global rarity indices (or actually its inverse, i.e. " +
         "commonness)")
-    public Response calcGlobalCommonnessIndices(@Context HttpServletRequest req,
+    public Response calcGlobalCommonnessIndices(@Context SecurityContext sc,
                                                 @PathParam("baseline") String baselineName)
         throws SymphonyStandardAppException, IOException {
         BaselineVersion baseline = baselineVersionService.getVersionByName(baselineName);
@@ -76,15 +75,15 @@ public class CalibrationREST {
     @PUT
     @Path("/percentile-normalization-values/{scenarioId}/{calcAreaId}")
     @Operation(summary = "Computes and sets percentile normalization value for a given calculation area")
-    public Response calcPercentileNormalizationValue(@Context HttpServletRequest req,
+    public Response calcPercentileNormalizationValue(@Context SecurityContext sc,
                                                     @PathParam("scenarioId") int scenarioId,
                                                     @PathParam("calcAreaId") int calculationAreaId)
         throws SymphonyStandardAppException, IOException, FactoryException, TransformException {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException("Null principal");
 
         var scenario = scenarioService.findById(scenarioId);
-        if (!scenario.getOwner().equals(req.getUserPrincipal().getName()))
+        if (!scenario.getOwner().equals(sc.getUserPrincipal().getName()))
             throw new ForbiddenException("User not owner of scenario");
 
         LOG.info("Performing PERCENTILE calculation for scenario {} and calculation area {}", scenarioId,
@@ -104,8 +103,8 @@ public class CalibrationREST {
     @Path("/percentile-value")
     @Produces(MediaType.APPLICATION_JSON)
     @Operation(summary = "Get percentile setting used for value normalization")
-    public Response checkPercentileValue(@Context HttpServletRequest req) throws NotAuthorizedException {
-        if (req.getUserPrincipal() == null)
+    public Response checkPercentileValue(@Context SecurityContext sc) throws NotAuthorizedException {
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException("Null principal");
         CacheControl cc = new CacheControl();
         cc.setMaxAge(WebUtil.ONE_YEAR_IN_SECONDS);

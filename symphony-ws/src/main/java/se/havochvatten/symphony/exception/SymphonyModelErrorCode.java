@@ -18,6 +18,8 @@ public enum SymphonyModelErrorCode implements SymphonyErrorCode {
     SENSITIVITY_MATRIX_NOT_OWNED_BY_USER("SENSITIVITY_MATRIX_NOT_OWNED_BY_USER", "The requested SensitivityMatrix is not owned by the user logged in"),
     SENSITIVITY_MATRIX_NAME_ALREADY_EXISTS("SENSITIVITY_MATRIX_NAME_ALREADY_EXISTS", "The SensitivityMatrix name already exists for owner and baseline"),
     NATIONAL_AREA_NOT_FOUND("NATIONAL_AREA_NOT_FOUND", "National area not found."),
+    SCENARIO_NOT_FOUND("SCENARIO_NOT_FOUND", "Scenario not found."),
+    SCENARIO_NOT_OWNED_BY_USER("SCENARIO_NOT_OWNED_BY_USER", "The scenario is not owned by the logged in user."),
     MAPPING_OBJECT_TO_POLYGON_STRING_ERROR("MAPPING_OBJECT_TO_POLYGON_STRING_ERROR", "Error when mappin object to polygon string"),
     AREA_TYPE_FIND_ERROR("AREA_TYPE_FIND_ERROR", "Error when finding areatype."),
     AREA_TYPE_SAVE_ERROR("AREA_TYPE_SAVE_ERROR", "Could not save areatype."),
@@ -39,6 +41,7 @@ public enum SymphonyModelErrorCode implements SymphonyErrorCode {
     GEOPACKAGE_OPEN_ERROR("GEOPACKAGE_OPEN_ERROR", "Failed to open GeoPackage"),
     NOT_A_GEOPACKAGE("NOT_A_GEOPACKAGE", "File not a GeoPackage"),
     GEOPACKAGE_MISSING_GEOMETRY("GEOPACKAGE_MISSING_GEOMETRY", "GeoPackage feature has no geometry"),
+    GEOPACKAGE_UPLOAD_NOT_FOUND("GEOPACKAGE_UPLOAD_NOT_FOUND", "The uploaded GeoPackage is no longer available, please upload it again."),
     GEOPACKAGE_READ_FEATURE_FAILURE("GEOPACKAGE_READ_FEATURE_FAILURE", "Failed reading features from " +
         "GeoPackage"),
     GEOPACKAGE_REPROJECTION_FAILED("GEOPACKAGE_REPROJECTION_FAILED", "Failed reprojection GeoPackage polygon"),

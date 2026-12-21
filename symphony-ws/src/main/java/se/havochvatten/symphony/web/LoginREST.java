@@ -1,5 +1,6 @@
 package se.havochvatten.symphony.web;
 
+import jakarta.inject.Inject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
@@ -11,7 +12,6 @@ import se.havochvatten.symphony.exception.SymphonyModelErrorCode;
 import se.havochvatten.symphony.service.PropertiesService;
 import se.havochvatten.symphony.service.UserService;
 
-import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,10 +28,10 @@ import java.security.Principal;
 public class LoginREST {
     private static final Logger LOG = LoggerFactory.getLogger(LoginREST.class);
 
-    @EJB
+    @Inject
     PropertiesService propertiesService;
 
-    @EJB
+    @Inject
     UserService userService;
 
     @SuppressWarnings("rawtypes")

@@ -5,6 +5,7 @@ import se.havochvatten.symphony.service.PropertiesService;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.ejb.*;
+import jakarta.inject.Inject;
 import java.util.Date;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -15,10 +16,10 @@ import java.util.logging.Logger;
 public class ScheduledDbPurge {
     private static final Logger logger = Logger.getLogger(ScheduledDbPurge.class.getName());
 
-    @EJB
+    @Inject
     CalcService calcService;
 
-    @EJB
+    @Inject
     PropertiesService props;
 
     @PostConstruct

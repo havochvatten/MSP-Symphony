@@ -26,6 +26,9 @@ import org.opengis.referencing.operation.TransformException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import se.havochvatten.symphony.calculation.*;
+import se.havochvatten.symphony.calculation.batch.BatchCalculationQueued;
+import se.havochvatten.symphony.calculation.batch.BatchCalculationRunner;
+import se.havochvatten.symphony.calculation.batch.BatchStatusPublisher;
 import se.havochvatten.symphony.calculation.jai.CIA.CumulativeImpactOp;
 import se.havochvatten.symphony.dto.*;
 import se.havochvatten.symphony.dto.SensitivityMatrix;
@@ -35,20 +38,15 @@ import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import se.havochvatten.symphony.exception.SymphonyStandardSystemException;
 import se.havochvatten.symphony.scenario.*;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.batch.operations.JobOperator;
-import jakarta.batch.operations.NoSuchJobExecutionException;
-import jakarta.batch.runtime.BatchRuntime;
-import jakarta.batch.runtime.JobExecution;
-import jakarta.ejb.*;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import javax.imageio.ImageWriteParam;
 import jakarta.inject.Inject;
 import javax.media.jai.ImageLayout;
-import javax.media.jai.JAI;
 import javax.media.jai.PlanarImage;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import jakarta.transaction.*;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.NotFoundException;
 
@@ -72,10 +70,15 @@ import static se.havochvatten.symphony.util.CalculationUtil.*;
  * Calculation service
  * <p>
  * In contrast to the JAI calculation operation this class is spatially aware.
+ * <p>
+ * Calls run without a transaction (a caller's transaction is suspended). The writes that were bean-managed
+ * transactions before run in a transaction of their own through {@link NewTransaction};
+ * {@link #queueBatchCalculation} and {@link #removeCalculationTiffOlderThan} write in a transaction of the
+ * caller or a new one (REQUIRED). Code inside a {@link NewTransaction} block must not call an interceptable
+ * method of this bean: the class-level NOT_SUPPORTED would suspend the new transaction for that call.
  */
-@Stateless // But some stuff is stored in user session!
-@Startup
-@TransactionManagement(TransactionManagementType.BEAN)
+@ApplicationScoped
+@Transactional(Transactional.TxType.NOT_SUPPORTED)
 public class CalcService {
     public static final int OPERATION_CUMULATIVE = 0;
     public static final int OPERATION_RARITYADJUSTED = 1;
@@ -84,22 +87,22 @@ public class CalcService {
     private static final ObjectMapper mapper = new ObjectMapper(); // TODO Inject instead
 
     @PersistenceContext(unitName = "symphonyPU")
-    public EntityManager em;
+    EntityManager em;
 
     @Inject
-    private UserTransaction transaction;
+    NewTransaction newTransaction;
 
-    @EJB
+    @Inject
     BaselineVersionService baselineVersionService;
-    @EJB
+    @Inject
     DataLayerService data;
-    @EJB
+    @Inject
     PropertiesService props;
-    @EJB
+    @Inject
     Operations operations;
-    @EJB
+    @Inject
     ScenarioService scenarioService;
-    @EJB
+    @Inject
     UserService userService;
 
     @Inject
@@ -111,17 +114,14 @@ public class CalcService {
     @Inject
     ReportService reportService;
 
-    @PostConstruct
-    void setup() {
-        JAI jai = JAI.getDefaultInstance();
-        var scheduler = jai.getTileScheduler();
-        scheduler.setParallelism(Runtime.getRuntime().availableProcessors());
+    @Inject
+    BatchCalculationRunner batchRunner;
 
-        var cache = jai.getTileCache();
-        int megabytesOfCache = Integer.parseInt(
-                props.getProperty("calc.jai.tilecache.capacity", "1024"));
-        cache.setMemoryCapacity(megabytesOfCache * 1024 * 1024L);
-    }
+    @Inject
+    Event<BatchCalculationQueued> batchQueued;
+
+    @Inject
+    BatchStatusPublisher batchStatusPublisher;
 
     public List<CalculationResultSliceDto> getBaseLineCalculations(String baselineName) throws SymphonyStandardAppException {
         BaselineVersion baseline = baselineVersionService.getVersionByName(baselineName);
@@ -221,36 +221,20 @@ public class CalcService {
 
     public synchronized CalculationResult updateCalculation(CalculationResult calc) {
         try {
-            transaction.begin();
-            var result = em.merge(calc);
-            transaction.commit();
-            return result;
+            return newTransaction.call(() -> em.merge(calc));
         } catch (Exception e) {
             throw new SymphonyStandardSystemException(SymphonyModelErrorCode.OTHER_ERROR, e, "CalculationResult " +
                 "persistence error");
-        } finally {
-            try {
-                if (transaction.getStatus() == Status.STATUS_ACTIVE)
-                    transaction.rollback();
-            } catch (Exception e) {/* ignore */}
         }
     }
 
     public synchronized void delete(Object entity) {
         try {
-            transaction.begin();
-            em.remove(em.merge(entity));
-            transaction.commit();
+            newTransaction.run(() -> em.remove(em.merge(entity)));
         } catch (Exception e) {
             throw new SymphonyStandardSystemException(SymphonyModelErrorCode.OTHER_ERROR, e,
                     entity.getClass().getSimpleName() + " persistence error");
-        } finally {
-            try {
-                if (transaction.getStatus() == Status.STATUS_ACTIVE)
-                    transaction.rollback();
-            } catch (Exception e) {/* ignore */}
         }
-
     }
 
     public synchronized void delete(Principal user, int id) {
@@ -490,21 +474,16 @@ public class CalcService {
                         stats, statsA));
             }
 
-            transaction.begin();
-            em.persist(cmp);
-            em.flush();
-            transaction.commit();
+            newTransaction.run(() -> {
+                em.persist(cmp);
+                em.flush();
+            });
 
             return cmp.getId();
 
         } catch (Exception e) {
             throw new SymphonyStandardSystemException(SymphonyModelErrorCode.OTHER_ERROR, e, "CompoundComparison " +
                 "persistence error");
-        } finally {
-            try {
-                if (transaction.getStatus() == Status.STATUS_ACTIVE)
-                    transaction.rollback();
-            } catch (Exception e) {/* ignore */}
         }
     }
 
@@ -663,7 +642,7 @@ public class CalcService {
         return coverage;
     }
 
-    @Transactional
+    @Transactional(rollbackOn = SymphonyStandardAppException.class)
     public BatchCalculation queueBatchCalculation(int[] idArray, String owner, ScenarioSplitOptions options) {
         BatchCalculation batchCalculation = new BatchCalculation();
         batchCalculation.setEntities(idArray);
@@ -674,14 +653,10 @@ public class CalcService {
         em.persist(batchCalculation);
         em.flush();
 
-        JobOperator jobOperator = BatchRuntime.getJobOperator();
-        Properties jobParameters = new Properties();
+        batchCalculation.setExecutionId(batchCalculation.getId());
 
-        jobParameters.setProperty("batchCalculationId", String.valueOf(batchCalculation.getId()));
-
-        long executionId = jobOperator.start("calculateBatch", jobParameters);
-        batchCalculation.setExecutionId((int) executionId);
-        em.merge(batchCalculation);
+        // Observed after the commit, so the runner finds the row
+        batchQueued.fire(new BatchCalculationQueued(batchCalculation.getId()));
 
         return batchCalculation;
     }
@@ -691,36 +666,25 @@ public class CalcService {
 
         BatchCalculation batchCalculation = getBatchCalculationStatusAuthorized(userPrincipal, id);
 
-        if(isBatchCalculationRunning(batchCalculation.getExecutionId())) {
-            JobOperator jobOperator = BatchRuntime.getJobOperator();
-            jobOperator.stop(batchCalculation.getExecutionId());
-        }
+        batchRunner.cancel(batchCalculation.getId());
     }
 
     public void deleteBatchCalculationEntry(Principal userPrincipal, int id)
         throws SymphonyStandardAppException, NotFoundException, NotAuthorizedException {
         BatchCalculation batchCalculation = getBatchCalculationStatusAuthorized(userPrincipal, id);
 
-        if(isBatchCalculationRunning(batchCalculation.getExecutionId()))
+        if(isBatchCalculationRunning(batchCalculation))
             throw new SymphonyStandardAppException(
                 SymphonyModelErrorCode.BATCH_CALCULATION_JOB_RUNNING,
                 SymphonyModelErrorCode.BATCH_CALCULATION_JOB_RUNNING.getErrorMessage());
         else {
             delete(batchCalculation);
+            batchStatusPublisher.forget(batchCalculation.getId());
         }
     }
 
-    public boolean isBatchCalculationRunning(int executionId) {
-        JobOperator jobOperator = BatchRuntime.getJobOperator();
-        JobExecution execution;
-
-        try {
-            execution = jobOperator.getJobExecution(executionId);
-        } catch (NoSuchJobExecutionException e) {
-            return false;
-        }
-
-        return execution.getBatchStatus() == jakarta.batch.runtime.BatchStatus.STARTED;
+    public boolean isBatchCalculationRunning(BatchCalculation batchCalculation) {
+        return batchRunner.isRunning(batchCalculation.getId());
     }
 
     private ImageLayout getImageLayout(Envelope envelope) {
@@ -748,41 +712,35 @@ public class CalcService {
 
         synchronized (this) {
             try {
-                transaction.begin();
-
+                // Built before the transaction, the work in it cannot throw JsonProcessingException
                 var snapshot = ScenarioSnapshot.makeSnapshot(scenario, projectedRoi, areaMatrixMap, normalizationValue);
                 snapshot.setEcosystemsToInclude(includedEcosystems); // Override actually used only in snapshot
                 snapshot.setChanges(mapper.valueToTree(changes));
-                em.persist(snapshot);
-                calculation.setScenarioSnapshot(snapshot);
+                newTransaction.run(() -> {
+                    em.persist(snapshot);
+                    calculation.setScenarioSnapshot(snapshot);
 
-                calculation.setRasterData(tiff);
-                calculation.setOwner(scenario.getOwner());
-                calculation.setCalculationName(makeCalculationName(scenario));
-                calculation.setTimestamp(new Date());
-                var impactMatrix = (double[][]) result.getProperty(CumulativeImpactOp.IMPACT_MATRIX_PROPERTY_NAME);
-                calculation.setImpactMatrix(impactMatrix);
-                calculation.setBaselineVersion(baselineVersion);
-                calculation.setOperationName(scenario.getOperation());
-                calculation.setOperationOptions(scenario.getOperationOptions());
+                    calculation.setRasterData(tiff);
+                    calculation.setOwner(scenario.getOwner());
+                    calculation.setCalculationName(makeCalculationName(scenario));
+                    calculation.setTimestamp(new Date());
+                    var impactMatrix = (double[][]) result.getProperty(CumulativeImpactOp.IMPACT_MATRIX_PROPERTY_NAME);
+                    calculation.setImpactMatrix(impactMatrix);
+                    calculation.setBaselineVersion(baselineVersion);
+                    calculation.setOperationName(scenario.getOperation());
+                    calculation.setOperationOptions(scenario.getOperationOptions());
 
-                em.persist(calculation);
-                em.flush(); // to have id generated
+                    em.persist(calculation);
+                    em.flush(); // to have id generated
 
-                if (!isAreaCalculation) {
-                    scenario.setLatestCalculation(calculation);
-                    em.merge(scenario);
-                }
-
-                transaction.commit();
+                    if (!isAreaCalculation) {
+                        scenario.setLatestCalculation(calculation);
+                        em.merge(scenario);
+                    }
+                });
             } catch (Exception e) {
                 throw new SymphonyStandardSystemException(SymphonyModelErrorCode.OTHER_ERROR, e,
                     "Error persisting calculation " + calculation);
-            } finally {
-                try {
-                    if (transaction.getStatus() == Status.STATUS_ACTIVE)
-                        transaction.rollback();
-                } catch (Exception e) {/* ignore */}
             }
         }
 
@@ -807,33 +765,29 @@ public class CalcService {
 
     public void updateCalculationData(int calculationId, GridCoverage2D coverage) {
         try {
-            transaction.begin();
-            var calculation = getCalculation(calculationId);
-            calculation.setRasterData(writeGeoTiff(coverage));
-            double[][] impactMatrix = (double[][]) coverage.getProperty(CumulativeImpactOp.IMPACT_MATRIX_PROPERTY_NAME);
-            calculation.setImpactMatrix(impactMatrix);
-            calculation.setTimestamp(new Date());
-            em.merge(calculation);
-            transaction.commit();
+            byte[] tiff = writeGeoTiff(coverage); // before the transaction, the work in it cannot throw IOException
+            newTransaction.run(() -> {
+                var calculation = em.find(CalculationResult.class, calculationId);
+                calculation.setRasterData(tiff);
+                double[][] impactMatrix = (double[][]) coverage.getProperty(CumulativeImpactOp.IMPACT_MATRIX_PROPERTY_NAME);
+                calculation.setImpactMatrix(impactMatrix);
+                calculation.setTimestamp(new Date());
+                em.merge(calculation);
+            });
         } catch (Exception e) {
             throw new SymphonyStandardSystemException(SymphonyModelErrorCode.OTHER_ERROR, e,
                 "Unexpected DB error while updating calculation raster");
-        } finally {
-            try {
-                if (transaction.getStatus() == Status.STATUS_ACTIVE)
-                    transaction.rollback();
-            } catch (Exception e) {/* ignore */}
         }
     }
 
-    @Transactional
+    @Transactional(rollbackOn = SymphonyStandardAppException.class)
     public int removeCalculationTiffOlderThan(Date date) {
         return em.createNamedQuery("CalculationResult.removeOldCalculationTiff")
             .setParameter("timestamp", date)
             .executeUpdate();
     }
 
-    String makeCalculationName(Scenario scenario) {
+    private String makeCalculationName(Scenario scenario) {
         var previousCalc = scenario.getLatestCalculation();
         if (previousCalc == null)
             return scenario.getName();
@@ -847,7 +801,7 @@ public class CalcService {
         }
     }
 
-    public String findSequentialUniqueName(String scenarioName, List<String> previousNames, int counter) {
+    public static String findSequentialUniqueName(String scenarioName, List<String> previousNames, int counter) {
         var tentativeName = makeNumberedCalculationName(scenarioName, counter);
         if (!previousNames.contains(tentativeName))
             return tentativeName;
@@ -855,7 +809,7 @@ public class CalcService {
             return findSequentialUniqueName(scenarioName, previousNames, counter+1);
     }
 
-    private String makeNumberedCalculationName(String name, int n) {
+    private static String makeNumberedCalculationName(String name, int n) {
         return String.format("%s (%d)", name, n);
     }
 

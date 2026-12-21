@@ -17,7 +17,6 @@ import static org.junit.Assert.assertTrue;
 import static se.havochvatten.symphony.scenario.ScenarioRESTTest.getTestArea;
 
 public class ReportRESTTest extends RESTTest {
-    static String sessionCookieValue;
     private static int testScenarioId;
     static int reportId;
 
@@ -45,8 +44,6 @@ public class ReportRESTTest extends RESTTest {
                 body(testScenarioId).
                 post(endpoint("/calculation/sum"));
         assertEquals(200, response.statusCode());
-
-        sessionCookieValue = response.getCookie(SESSION_COOKIE_NAME);
         reportId = response.jsonPath().getInt("id");
     }
 
@@ -54,7 +51,9 @@ public class ReportRESTTest extends RESTTest {
     public void getWrongReport() {
         given().
             pathParam("id", "-1"). // Bogus id
-            cookie(SESSION_COOKIE_NAME, sessionCookieValue).
+            auth().
+            preemptive().
+            basic(getUsername(), getPassword()).
             when().
             get("/report/{id}").
             then().
@@ -65,7 +64,6 @@ public class ReportRESTTest extends RESTTest {
 //    public void getCalculation() {
 //        var json = given().
 //                pathParam("id", reportId).
-//                cookie(SESSION_COOKIE_NAME, sessionCookieValue).
 //        when().
 //                get(endpoint("/calculation/{id}")).
 //        then().
@@ -79,7 +77,6 @@ public class ReportRESTTest extends RESTTest {
         Response resp =
             given().
                 pathParam("id", reportId).
-                cookie(SESSION_COOKIE_NAME, sessionCookieValue).
                 auth().
                 preemptive().
                 basic(getUsername(), getPassword()).
@@ -96,7 +93,6 @@ public class ReportRESTTest extends RESTTest {
         Response resp =
             given().
                 pathParam("id", reportId).
-                cookie(SESSION_COOKIE_NAME, sessionCookieValue).
                 auth().
                 preemptive().
                 basic(getUsername(), getPassword()).
@@ -112,7 +108,6 @@ public class ReportRESTTest extends RESTTest {
     public void getResultImage() {
         given().
             pathParam("id", reportId).
-            cookie(SESSION_COOKIE_NAME, sessionCookieValue).
             auth().
             preemptive().
             basic(getUsername(), getPassword()).
@@ -127,7 +122,6 @@ public class ReportRESTTest extends RESTTest {
     public void testGetResultGeoTIFFImage() {
         given().
             pathParam("id", reportId).
-            cookie(SESSION_COOKIE_NAME, sessionCookieValue).
             auth().
             preemptive().
             basic(getUsername(), getPassword()).
@@ -143,7 +137,6 @@ public class ReportRESTTest extends RESTTest {
         var body =
             given().
                 pathParam("id", reportId).
-                cookie(SESSION_COOKIE_NAME, sessionCookieValue).
                 auth().
                 preemptive().
                 basic(getUsername(), getPassword()).

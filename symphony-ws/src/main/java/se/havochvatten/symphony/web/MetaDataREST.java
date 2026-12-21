@@ -1,5 +1,6 @@
 package se.havochvatten.symphony.web;
 
+import jakarta.inject.Inject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.security.PermitAll;
@@ -11,12 +12,11 @@ import se.havochvatten.symphony.service.ScenarioService;
 import se.havochvatten.symphony.service.MetaDataService;
 import se.havochvatten.symphony.service.PropertiesService;
 
-import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.SecurityContext;
 import se.havochvatten.symphony.web.filter.PublicOrRestricted;
 
 @Stateless
@@ -24,17 +24,14 @@ import se.havochvatten.symphony.web.filter.PublicOrRestricted;
 @Path("metadata")
 @RolesAllowed("GRP_SYMPHONY")
 public class MetaDataREST {
-    @EJB
+    @Inject
     MetaDataService metaDataService;
 
-    @EJB
+    @Inject
     ScenarioService scenarioService;
 
-    @EJB
+    @Inject
     PropertiesService props;
-
-    @Context
-    HttpServletRequest req;
 
     @GET
     @PermitAll
@@ -44,10 +41,11 @@ public class MetaDataREST {
     @Path("{baselineName}")
     public MetadataDto findAll(@PathParam("baselineName") String baselineName,
                                @DefaultValue("0") @QueryParam("scenarioId") int activeScenarioId,
-                               @DefaultValue("") @QueryParam("lang") String preferredLanguage ) throws SymphonyStandardAppException {
+                               @DefaultValue("") @QueryParam("lang") String preferredLanguage,
+                               @Context SecurityContext sc) throws SymphonyStandardAppException {
         // Public (unauthenticated) callers must not be able to read other users' private scenario
         // band selections, so ignore scenarioId unless the caller is an authenticated user.
-        if (req == null || req.getUserPrincipal() == null) {
+        if (sc.getUserPrincipal() == null) {
             activeScenarioId = 0;
         }
         MetadataDto metaData = metaDataService.findMetadata(baselineName,

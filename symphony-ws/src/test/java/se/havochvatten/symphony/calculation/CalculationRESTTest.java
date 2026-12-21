@@ -130,18 +130,6 @@ CalculationRESTTest extends RESTTest {
     }
 
     @Test
-    public void testGetMaskWithoutSession() {
-        given().
-            auth().
-            preemptive().
-            basic(getUsername(), getPassword()).
-        when().
-            get(endpoint("/calculation/last-mask")).
-        then().
-            statusCode(204);
-   }
-
-    @Test
     public void testSumFAIL() {
         Response response = given().
                 header("Content-Type", "application/json").
@@ -184,26 +172,6 @@ CalculationRESTTest extends RESTTest {
     }
 
     @Test
-    public void testGetMask() {
-        given().
-                cookie(SESSION_COOKIE_NAME, response.cookie(SESSION_COOKIE_NAME)).
-        when().
-                get(endpoint("/calculation/last-mask")).
-        then().
-            // It seems that this endpoint has changed since this test was written.
-            // However, the session isn't reliably applied on the API side.
-            // Commenting out the contentType check for now, fwiw we're still
-            // checking that the endpoint works..
-            // This debugging utility may be a candidate for removal anyway after
-            // SYM-502 (725fd6a), the matrix mask image isn't really as useful for
-            // debugging purposes anymore.
-
-            //contentType("image/png").
-            //statusCode(200);
-                statusCode(204);
-    }
-
-    @Test
     public void testCalculation() {
         assertNotEquals(testCalcId, 0);
     }
@@ -240,12 +208,10 @@ CalculationRESTTest extends RESTTest {
 //                .getResourceAsStream("polygons/test-changes-single.geojson"));
 //
 //        var resp = makeSuccessfulCalcRequest(params);
-//        var sessionCookieValue = resp.cookie(SESSION_COOKIE_NAME);
 //        var reportId = resp.jsonPath().getInt("id");
 //        Response report =
 //                given().
 //                    pathParam("id", reportId).
-//                    cookie(SESSION_COOKIE_NAME, sessionCookieValue).
 //                    auth().
 //                    preemptive().
 //                    basic(getUsername(), getPassword()).
@@ -268,7 +234,6 @@ CalculationRESTTest extends RESTTest {
         var report =
                 given().
                         pathParam("id", testCalcId).
-                        cookie(SESSION_COOKIE_NAME, response.cookie(SESSION_COOKIE_NAME)).
                         auth().
                         preemptive().
                         basic(getUsername(), getPassword()).
@@ -288,7 +253,6 @@ CalculationRESTTest extends RESTTest {
         var report =
                 given().
                         pathParam("id", testCalcId).
-                        cookie(SESSION_COOKIE_NAME, response.cookie(SESSION_COOKIE_NAME)).
                         auth().
                         preemptive().
                         basic(getUsername(), getPassword()).

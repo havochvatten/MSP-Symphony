@@ -9,7 +9,6 @@ import se.havochvatten.symphony.service.AreasService;
 import se.havochvatten.symphony.service.PropertiesService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
@@ -29,7 +28,7 @@ import java.util.logging.Logger;
 public class AreasREST {
     private static final Logger LOG = Logger.getLogger(AreasREST.class.getName());
 
-    @EJB
+    @Inject
     AreasService areasService;
 
     @Inject

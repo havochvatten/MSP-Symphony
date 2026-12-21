@@ -13,12 +13,13 @@ import se.havochvatten.symphony.scenario.ScenarioSplitOptions;
 import se.havochvatten.symphony.service.CalcService;
 import se.havochvatten.symphony.dto.ScenarioAreaDto;
 import se.havochvatten.symphony.dto.ScenarioDto;
+import se.havochvatten.symphony.dto.FrontendErrorDto;
+import se.havochvatten.symphony.exception.SymphonyModelErrorCode;
 import se.havochvatten.symphony.entity.CalculationResult;
 import se.havochvatten.symphony.service.ScenarioService;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
 import java.security.Principal;
@@ -47,14 +48,14 @@ public class ScenarioREST {
     @Inject
     CalcService calcService;
 
-    static void checkAndAuthorizeScenarioOwner(HttpServletRequest req, Scenario scenario) throws NotAuthorizedException {
+    static void checkAndAuthorizeScenarioOwner(SecurityContext sc, Scenario scenario) throws NotAuthorizedException {
         if(scenario == null)
             throw new NotFoundException(notFoundMessage);
 
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
-        if (!req.getUserPrincipal().getName().equals(scenario.getOwner()))
+        if (!sc.getUserPrincipal().getName().equals(scenario.getOwner()))
             throw new NotAuthorizedException(notAuthorizedMessage);
     }
 
@@ -62,11 +63,11 @@ public class ScenarioREST {
     @Operation(summary = "List all scenarios belonging to logged in user")
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public List<ScenarioDto> findAllByOwner(@Context HttpServletRequest req) {
-        if (req.getUserPrincipal() == null)
+    public List<ScenarioDto> findAllByOwner(@Context SecurityContext sc) {
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
         else
-            return service.findAllByOwner(req.getUserPrincipal());
+            return service.findAllByOwner(sc.getUserPrincipal());
     }
 
     @POST
@@ -74,9 +75,9 @@ public class ScenarioREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response createScenario(@Context HttpServletRequest req, @Context UriInfo uriInfo,
+    public Response createScenario(@Context SecurityContext sc, @Context UriInfo uriInfo,
                                    ScenarioDto dto) {
-        var persistedScenario = service.create(new Scenario(dto, service), req.getUserPrincipal());
+        var persistedScenario = service.create(new Scenario(dto, service), sc.getUserPrincipal());
         logger.info("Create {} (id={})", persistedScenario.getName(), persistedScenario.getId());
         var uri = uriInfo.getAbsolutePathBuilder().path(persistedScenario.getId().toString()).build();
         return Response.created(uri).entity(new ScenarioDto(persistedScenario)).build();
@@ -87,15 +88,15 @@ public class ScenarioREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public ScenarioDto updateScenario(@Context HttpServletRequest req, ScenarioDto updated) throws NoContentException {
-        if (req.getUserPrincipal() == null)
+    public ScenarioDto updateScenario(@Context SecurityContext sc, ScenarioDto updated) throws NoContentException {
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         var previous = service.findById(updated.id);
         if (previous == null)
             throw new NoContentException("Scenario to update does not exist");
 
-        if (req.getUserPrincipal().getName().equals(previous.getOwner())) {
+        if (sc.getUserPrincipal().getName().equals(previous.getOwner())) {
             Scenario scenarioToSave = new Scenario(updated, service);
             if(updated.latestCalculationId != null) {
                 CalculationResult calc = Optional.ofNullable(calcService.getCalculation(updated.latestCalculationId)).orElseThrow(NotFoundException::new);
@@ -111,9 +112,9 @@ public class ScenarioREST {
     @Path("{id}")
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public ScenarioDto findById(@Context HttpServletRequest req, @PathParam("id") int id) {
+    public ScenarioDto findById(@Context SecurityContext sc, @PathParam("id") int id) {
         Scenario scenario = service.findById(id);
-        checkAndAuthorizeScenarioOwner(req, scenario);
+        checkAndAuthorizeScenarioOwner(sc, scenario);
         return new ScenarioDto(scenario);
     }
 
@@ -125,8 +126,8 @@ public class ScenarioREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public ScenarioAreaDto updateScenarioArea(@Context HttpServletRequest req, ScenarioAreaDto updated) throws NoContentException {
-        if (req.getUserPrincipal() == null)
+    public ScenarioAreaDto updateScenarioArea(@Context SecurityContext sc, ScenarioAreaDto updated) throws NoContentException {
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         var previous = service.findAreaById(updated.id);
@@ -135,7 +136,7 @@ public class ScenarioREST {
 
         Scenario scenario = service.findById(updated.getScenarioId());
 
-        if (req.getUserPrincipal().getName().equals(scenario.getOwner()))
+        if (sc.getUserPrincipal().getName().equals(scenario.getOwner()))
             return new ScenarioAreaDto(service.updateArea(new ScenarioArea(updated, scenario), updated.getCustomCalcAreaId()), scenario.getId());
         else
             throw new NotAuthorizedException("Not owner of scenario area");
@@ -151,14 +152,14 @@ public class ScenarioREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response copyScenario(@Context HttpServletRequest req, @PathParam("id") int scenarioId,
+    public Response copyScenario(@Context SecurityContext sc, @PathParam("id") int scenarioId,
                                           ScenarioCopyOptions options) {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         Scenario scenario = service.findById(scenarioId);
 
-        if (req.getUserPrincipal().getName().equals(scenario.getOwner())) {
+        if (sc.getUserPrincipal().getName().equals(scenario.getOwner())) {
             var persistedScenario = service.copy(scenario, options);
             return Response.ok(persistedScenario).build();
         }
@@ -172,14 +173,14 @@ public class ScenarioREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response splitAndReplaceArea(@Context HttpServletRequest req,
+    public Response splitAndReplaceArea(@Context SecurityContext sc,
         @PathParam("id") int scenarioId, @PathParam("areaId") int scenarioAreaId, ScenarioAreaDto[] replacementAreas) {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         Scenario scenario = service.findById(scenarioId);
 
-        if (req.getUserPrincipal().getName().equals(scenario.getOwner())) {
+        if (sc.getUserPrincipal().getName().equals(scenario.getOwner())) {
             var updatedScenario = service.splitAndReplaceArea(scenario, scenarioAreaId, replacementAreas);
             return Response.ok(new ScenarioDto(updatedScenario)).build();
         }
@@ -195,16 +196,16 @@ public class ScenarioREST {
     @Operation(summary = "Delete scenario by id")
     @Produces
     @RolesAllowed("GRP_SYMPHONY")
-    public Response deleteScenario(@Context HttpServletRequest req, @PathParam("id") int scenarioId) {
-        return deleteScenarios(req, String.valueOf(scenarioId));
+    public Response deleteScenario(@Context SecurityContext sc, @PathParam("id") int scenarioId) {
+        return deleteScenarios(sc, String.valueOf(scenarioId));
     }
 
     @DELETE
     @Operation(summary = "Delete scenarios by ids, expected as comma separated query parameter")
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response deleteScenarios(@Context HttpServletRequest req, @QueryParam("ids") String ids){
-        Principal principal = req.getUserPrincipal();
+    public Response deleteScenarios(@Context SecurityContext sc, @QueryParam("ids") String ids){
+        Principal principal = sc.getUserPrincipal();
 
         if (principal == null)
             throw new NotAuthorizedException(noPrincipalStr);
@@ -217,10 +218,19 @@ public class ScenarioREST {
             }
             return Response.noContent().build();
         } catch (NotFoundException nx) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            return deleteError(Response.Status.NOT_FOUND, SymphonyModelErrorCode.SCENARIO_NOT_FOUND);
         } catch (ForbiddenException ax) {
-            return Response.status(Response.Status.FORBIDDEN).build();
+            return deleteError(Response.Status.FORBIDDEN, SymphonyModelErrorCode.SCENARIO_NOT_OWNED_BY_USER);
         }
+    }
+
+    // The same JSON body as SymphonyWSExceptionMapper, so the SPA can show errorMessage. Typed explicitly, because
+    // deleteScenario declares no media type.
+    private static Response deleteError(Response.Status status, SymphonyModelErrorCode code) {
+        return Response.status(status)
+            .entity(new FrontendErrorDto(code.getErrorKey(), code.getErrorMessage()))
+            .type(MediaType.APPLICATION_JSON_TYPE)
+            .build();
     }
 
     @DELETE
@@ -228,11 +238,11 @@ public class ScenarioREST {
     @Path("/area/{areaId}")
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response deleteScenarioArea(@Context HttpServletRequest req, @PathParam("areaId") int areaId) {
-        if (req.getUserPrincipal() == null)
+    public Response deleteScenarioArea(@Context SecurityContext sc, @PathParam("areaId") int areaId) {
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
-        service.deleteArea(req.getUserPrincipal(), areaId);
+        service.deleteArea(sc.getUserPrincipal(), areaId);
         return Response.noContent().build();
     }
 
@@ -240,17 +250,17 @@ public class ScenarioREST {
     @Path("{id}/areas")
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response addScenarioAreas(@Context HttpServletRequest req,
+    public Response addScenarioAreas(@Context SecurityContext sc,
                                        @PathParam("id") int scenarioId,
                                        ScenarioAreaDto[] areaDtos) throws JsonProcessingException {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         Scenario scenario = service.findById(scenarioId);
         if (scenario == null)
             throw new NotFoundException(notFoundMessage);
 
-        if (!req.getUserPrincipal().getName().equals(scenario.getOwner()))
+        if (!sc.getUserPrincipal().getName().equals(scenario.getOwner()))
             throw new NotAuthorizedException(notAuthorizedMessage);
 
         var persistedAreas = service.addAreas(scenario, areaDtos);
@@ -262,9 +272,9 @@ public class ScenarioREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response transferChanges(@Context HttpServletRequest req, @PathParam("id") int scenarioId,
+    public Response transferChanges(@Context SecurityContext sc, @PathParam("id") int scenarioId,
                                     ChangesSelection changesSelection) {
-        var principal = req.getUserPrincipal().getName();
+        var principal = sc.getUserPrincipal().getName();
 
         if (principal == null)
             throw new NotAuthorizedException(noPrincipalStr);
@@ -288,9 +298,9 @@ public class ScenarioREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response transferAreaChanges(@Context HttpServletRequest req, @PathParam("id") int scenarioId,
+    public Response transferAreaChanges(@Context SecurityContext sc, @PathParam("id") int scenarioId,
                                     ChangesSelection changesSelection) {
-        var principal = req.getUserPrincipal().getName();
+        var principal = sc.getUserPrincipal().getName();
 
         if (principal == null)
             throw new NotAuthorizedException(noPrincipalStr);
@@ -320,15 +330,15 @@ public class ScenarioREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response splitScenario(@Context HttpServletRequest req, @PathParam("id") int scenarioId, ScenarioSplitOptions options) {
-        if (req.getUserPrincipal() == null)
+    public Response splitScenario(@Context SecurityContext sc, @PathParam("id") int scenarioId, ScenarioSplitOptions options) {
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException(noPrincipalStr);
 
         Scenario scenario = service.findById(scenarioId);
         if (scenario == null)
             throw new NotFoundException(notFoundMessage);
 
-        if (!req.getUserPrincipal().getName().equals(scenario.getOwner()))
+        if (!sc.getUserPrincipal().getName().equals(scenario.getOwner()))
             throw new NotAuthorizedException(notAuthorizedMessage);
 
         int[] splitScenarioIds = service.split(scenario, options);
@@ -346,9 +356,9 @@ public class ScenarioREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response transferChanges_Area(@Context HttpServletRequest req, @PathParam("areaId") int areaId,
+    public Response transferChanges_Area(@Context SecurityContext sc, @PathParam("areaId") int areaId,
                                     ChangesSelection changesSelection) {
-        var principal = req.getUserPrincipal().getName();
+        var principal = sc.getUserPrincipal().getName();
 
         if (principal == null)
             throw new NotAuthorizedException(noPrincipalStr);
@@ -375,9 +385,9 @@ public class ScenarioREST {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
-    public Response transferAreaChanges_Area(@Context HttpServletRequest req, @PathParam("areaId") int areaId,
+    public Response transferAreaChanges_Area(@Context SecurityContext sc, @PathParam("areaId") int areaId,
                                     ChangesSelection changesSelection) {
-        var principal = req.getUserPrincipal().getName();
+        var principal = sc.getUserPrincipal().getName();
 
         if (principal == null)
             throw new NotAuthorizedException(noPrincipalStr);

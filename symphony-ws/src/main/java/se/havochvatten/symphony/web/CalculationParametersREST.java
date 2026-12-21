@@ -8,20 +8,20 @@ import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import se.havochvatten.symphony.service.CalculationAreaService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.EJB;
+import jakarta.inject.Inject;
 import jakarta.ejb.Stateless;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.SecurityContext;
 
 @Stateless
 // TODO Move to se/havochvatten/symphony/web/CalcAreaSensMatrixREST.java?
 @Tag(name = "/calculationparams")
 @Path("calculationparams")
 public class CalculationParametersREST {
-    @EJB
+    @Inject
     CalculationAreaService calculationAreaService;
 
     @GET
@@ -29,13 +29,13 @@ public class CalculationParametersREST {
     @Operation(summary = "Get a selection of possible matrices for a given scenario area")
     @Path("areamatrix/{baselineName}/{areaId}")
     @RolesAllowed("GRP_SYMPHONY")
-    public Response getAreaMatrix(@Context HttpServletRequest req,
+    public Response getAreaMatrix(@Context SecurityContext sc,
                                   @PathParam("baselineName") String baselineName,
                                   @PathParam("areaId") int areaId) {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException("Null principal");
         try {
-            return Response.ok(calculationAreaService.areaSelect(baselineName, areaId, req.getUserPrincipal()))
+            return Response.ok(calculationAreaService.areaSelect(baselineName, areaId, sc.getUserPrincipal()))
                     .build();
         } catch (Exception ex) {
             return areaMatrixErrorResponse(ex);
@@ -47,13 +47,13 @@ public class CalculationParametersREST {
     @Operation(summary = "Get a list of possible matrices for each area within a given scenario")
     @Path("areamatrices/{baselineName}/{scenarioId}")
     @RolesAllowed("GRP_SYMPHONY")
-    public Response getAreaMatrices(@Context HttpServletRequest req,
+    public Response getAreaMatrices(@Context SecurityContext sc,
 									@PathParam("baselineName") String baselineName,
                                     @PathParam("scenarioId") int scenarioId) {
-        if (req.getUserPrincipal() == null)
+        if (sc.getUserPrincipal() == null)
             throw new NotAuthorizedException("Null principal");
         try {
-            return Response.ok(calculationAreaService.scenarioAreaSelect(baselineName, scenarioId, req.getUserPrincipal()))
+            return Response.ok(calculationAreaService.scenarioAreaSelect(baselineName, scenarioId, sc.getUserPrincipal()))
                     .build();
         } catch (Exception ex) {
             return areaMatrixErrorResponse(ex);
