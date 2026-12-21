@@ -12,14 +12,16 @@ import se.havochvatten.symphony.service.ScenarioService;
 import se.havochvatten.symphony.service.MetaDataService;
 import se.havochvatten.symphony.service.PropertiesService;
 
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.SecurityContext;
 import se.havochvatten.symphony.web.filter.PublicOrRestricted;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 @Tag(name ="/metadata")
 @Path("metadata")
 @RolesAllowed("GRP_SYMPHONY")

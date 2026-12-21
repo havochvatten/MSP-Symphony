@@ -10,14 +10,13 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
-import jakarta.persistence.PersistenceContext;
 import java.util.Date;
 import java.util.List;
 
 @ApplicationScoped
 @Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class BaselineVersionService {
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     private EntityManager em;
 
     @Inject

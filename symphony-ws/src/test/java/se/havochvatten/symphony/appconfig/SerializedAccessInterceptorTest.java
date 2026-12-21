@@ -22,12 +22,9 @@ import static org.mockito.Mockito.when;
 public class SerializedAccessInterceptorTest {
     static class ServiceA {}
     static class ServiceB {}
-    /** Named like the subclasses Weld generates, so the lock key must resolve to ServiceC. */
     static class ServiceC {}
-    static class ServiceC$Proxy$_$$_WeldSubclass extends ServiceC {}
-    /** Named like the subclasses Quarkus ArC generates. */
-    static class ServiceD {}
-    static class ServiceD_Subclass extends ServiceD {}
+    /** Named like the subclasses Quarkus generates, so the lock key must resolve to ServiceC. */
+    static class ServiceC_Subclass extends ServiceC {}
 
     private static InvocationContext context(Object target, Callable<Object> proceed) throws Exception {
         InvocationContext ctx = mock(InvocationContext.class);
@@ -127,8 +124,8 @@ public class SerializedAccessInterceptorTest {
 
     @Test
     public void generatedSubclassSharesLockWithItsRealClass() throws Exception {
-        assertSharesLock(new ServiceC(), new ServiceC$Proxy$_$$_WeldSubclass());
-        assertSharesLock(new ServiceD_Subclass(), new ServiceD());
+        assertSharesLock(new ServiceC(), new ServiceC_Subclass());
+        assertSharesLock(new ServiceC_Subclass(), new ServiceC());
     }
 
     private static void assertSharesLock(Object holder, Object waiter) throws Exception {

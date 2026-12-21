@@ -28,7 +28,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
-import jakarta.persistence.PersistenceContext;
+import jakarta.inject.Inject;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -40,7 +40,7 @@ import java.util.zip.ZipOutputStream;
 @ApplicationScoped
 @Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class AreasService {
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     EntityManager em;
 
     private static final ObjectMapper mapper = new ObjectMapper();

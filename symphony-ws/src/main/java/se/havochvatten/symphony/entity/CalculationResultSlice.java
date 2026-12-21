@@ -52,7 +52,6 @@ public class CalculationResultSlice {
     private String name;
 
     @Column(name = "\"timestamp\"")
-    @Temporal(TemporalType.TIMESTAMP)
     private Date timestamp;
 
     @Size(max = 255)

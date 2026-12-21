@@ -135,7 +135,6 @@ public class CalculationResult implements Serializable {
     @Basic(optional = false)
     @NotNull
     @Column(name = "cares_timestamp")
-    @Temporal(TemporalType.TIMESTAMP)
     private Date timestamp;
 
     @OneToOne(cascade = CascadeType.ALL)

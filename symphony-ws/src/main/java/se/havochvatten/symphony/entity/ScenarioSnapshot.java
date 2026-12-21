@@ -84,7 +84,6 @@ public class ScenarioSnapshot implements BandChangeEntity, ScenarioCommon {
 
     @Basic(optional = false)
     @NotNull
-    @Temporal(TemporalType.TIMESTAMP)
     @PastOrPresent
     @UpdateTimestamp
     protected Date timestamp;

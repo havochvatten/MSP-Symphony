@@ -20,6 +20,7 @@ public abstract class RESTTest {
     private static final PropertiesService props = new PropertiesService();
 
     static {
+        props.load();
         RestAssured.baseURI = getSymphonyOrSystemProperty("api.base_url");
         RestAssured.basePath = getSymphonyOrSystemProperty("api.base_path");
         System.out.println("API tests target " + RestAssured.baseURI);

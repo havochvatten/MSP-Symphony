@@ -3,16 +3,19 @@ package se.havochvatten.symphony.scheduled;
 import se.havochvatten.symphony.service.CalcService;
 import se.havochvatten.symphony.service.PropertiesService;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.ejb.*;
+import io.quarkus.scheduler.Scheduled;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.Date;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-@Startup
-@Singleton
+/**
+ * Removes old calculation results every night. {@link se.havochvatten.symphony.appconfig.SymphonyStartup} also runs
+ * it once at startup.
+ */
+@ApplicationScoped
 public class ScheduledDbPurge {
     private static final Logger logger = Logger.getLogger(ScheduledDbPurge.class.getName());
 
@@ -22,14 +25,8 @@ public class ScheduledDbPurge {
     @Inject
     PropertiesService props;
 
-    @PostConstruct
-    public void init() {
-        logger.info("ScheduledDbPurge run at startup");
-        purgeDatabase();
-    }
-
     // runs every 24 hours (at 00:00)
-    @Schedule(hour = "0", minute = "0", second = "0")
+    @Scheduled(identity = "db-purge", cron = "0 0 0 * * ?", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     public void purgeDatabase() {
 
         String maxDaysParam = props.getProperty("calc.dbpurge_calculation_max_age_days");

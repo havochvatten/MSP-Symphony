@@ -9,13 +9,13 @@ import se.havochvatten.symphony.exception.SymphonyStandardSystemException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
+import jakarta.inject.Inject;
 import java.util.List;
 
 @ApplicationScoped
 @Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class AreaTypeService {
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     private EntityManager em;
 
     /**

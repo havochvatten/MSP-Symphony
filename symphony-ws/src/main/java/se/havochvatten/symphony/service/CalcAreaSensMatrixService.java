@@ -11,14 +11,14 @@ import se.havochvatten.symphony.mapper.CalcAreaSensMatrixMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
+import jakarta.inject.Inject;
 import java.security.Principal;
 import java.util.List;
 
 @ApplicationScoped
 @Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class CalcAreaSensMatrixService {
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     EntityManager em;
 
     /**

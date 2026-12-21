@@ -19,7 +19,6 @@ import jakarta.inject.Inject;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import java.io.IOException;
 import java.security.Principal;
@@ -34,7 +33,7 @@ import static se.havochvatten.symphony.util.CalculationUtil.jsonToGeometry;
 public class CalculationAreaService {
     private static final ObjectMapper mapper = new ObjectMapper();
 
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     EntityManager em;
 
     @Inject

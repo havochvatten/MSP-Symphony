@@ -19,6 +19,7 @@ import se.havochvatten.symphony.entity.CalculationResult;
 import se.havochvatten.symphony.service.ScenarioService;
 
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
@@ -32,6 +33,7 @@ import static se.havochvatten.symphony.web.WebUtil.noPrincipalStr;
  * Scenario REST API
  */
 
+@ApplicationScoped
 @Path("/scenario")
 @Tag(name ="/scenario")
 public class ScenarioREST {

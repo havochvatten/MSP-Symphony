@@ -12,7 +12,8 @@ import se.havochvatten.symphony.service.UserService;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.CacheControl;
 import jakarta.ws.rs.core.Context;
@@ -25,7 +26,8 @@ import se.havochvatten.symphony.web.filter.PublicOrRestricted;
 import java.util.Date;
 import java.util.List;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 @Tag(name = "/baselineversion")
 @Path("baselineversion")
 @RolesAllowed("GRP_SYMPHONY")

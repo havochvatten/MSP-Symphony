@@ -1,10 +1,8 @@
 package se.havochvatten.symphony.exception;
 
-import jakarta.ejb.EJBException;
+// Unchecked exception: it rolls back the transaction it is thrown in
 
-// Runtime exceptions which will be handled by the EJB container
-
-public class SymphonyStandardSystemException extends EJBException {
+public class SymphonyStandardSystemException extends RuntimeException {
     private final SymphonyModelErrorCode errorCode;
 
     public SymphonyStandardSystemException(SymphonyModelErrorCode errorCode) {

@@ -12,7 +12,6 @@ import jakarta.inject.Inject;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +20,7 @@ import java.util.List;
 @ApplicationScoped
 @Transactional(rollbackOn = SymphonyStandardAppException.class)
 public class SensMatrixService {
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     private EntityManager em;
 
     @Inject

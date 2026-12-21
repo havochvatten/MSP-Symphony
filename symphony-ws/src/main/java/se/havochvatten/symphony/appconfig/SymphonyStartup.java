@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import se.havochvatten.symphony.calculation.JaiSetup;
 import se.havochvatten.symphony.calculation.Operations;
+import se.havochvatten.symphony.scheduled.ScheduledDbPurge;
 import se.havochvatten.symphony.service.PropertiesService;
 import se.havochvatten.symphony.service.SummaryModelConfigService;
 
@@ -31,6 +32,9 @@ public class SymphonyStartup {
 
     @Inject
     SummaryModelConfigService summaryModelConfigService;
+
+    @Inject
+    ScheduledDbPurge dbPurge;
 
     void onStartup(@Observes Startup event) {
         step("JAI registration", JaiSetup::ensureRegistered);
@@ -55,6 +59,10 @@ public class SymphonyStartup {
         step("Operations creation", () -> operations.get().toString());
         // The models load in the bean's @PostConstruct, which runs when the call below reaches the bean.
         step("Summary model loading", () -> summaryModelConfigService.getAvailableBaselines());
+        step("Database purge", () -> {
+            LOG.info("ScheduledDbPurge run at startup");
+            dbPurge.purgeDatabase();
+        });
     }
 
     private static void step(String name, Runnable work) {

@@ -6,6 +6,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlTransient;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.io.Serializable;
 import java.util.Date;
 import java.util.List;
@@ -47,7 +50,7 @@ public class BaselineVersion implements Serializable {
     @Basic(optional = false)
     @NotNull
     @Column(name = "bver_validfrom")
-    @Temporal(TemporalType.DATE)
+    @JdbcTypeCode(SqlTypes.DATE)
     private Date validFrom;
 
     @OneToMany(mappedBy = "baselineVersion")

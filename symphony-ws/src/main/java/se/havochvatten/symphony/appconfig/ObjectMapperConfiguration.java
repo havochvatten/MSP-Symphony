@@ -4,12 +4,12 @@ import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonFactoryBuilder;
 import com.fasterxml.jackson.core.StreamReadConstraints;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.enterprise.context.Dependent;
 import jakarta.ws.rs.ext.ContextResolver;
-import jakarta.ws.rs.ext.Provider;
 
-@Provider
-@Dependent
+/**
+ * A mapper with the same string length limit as the REST mapper ({@link SymphonyObjectMapperCustomizer}). Not
+ * registered as a provider: the REST layer uses Quarkus' own mapper.
+ */
 public class ObjectMapperConfiguration implements ContextResolver<ObjectMapper> {
     private final ObjectMapper mapper;
 

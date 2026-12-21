@@ -39,7 +39,6 @@ import jakarta.inject.Inject;
 import javax.media.jai.ROI;
 import javax.media.jai.ROIShape;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotAuthorizedException;
@@ -58,7 +57,7 @@ public class ScenarioService {
 
     private static final ObjectMapper mapper = new ObjectMapper();
 
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     private EntityManager em;
 
     private final Operations operations;

@@ -45,7 +45,6 @@ import jakarta.inject.Inject;
 import javax.media.jai.ImageLayout;
 import javax.media.jai.PlanarImage;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.NotFoundException;
@@ -86,7 +85,7 @@ public class CalcService {
 
     private static final ObjectMapper mapper = new ObjectMapper(); // TODO Inject instead
 
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     EntityManager em;
 
     @Inject

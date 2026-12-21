@@ -185,16 +185,6 @@ public class WebUtil {
         return symbolizer;
     }
 
-    static void writeFile(byte[] content, File file) throws IOException {
-        if (!file.exists() && !file.createNewFile()) {
-            throw new IOException("Could not create file " + file.getAbsolutePath());
-        }
-
-        try(FileOutputStream fop = new FileOutputStream(file)) {
-            fop.write(content);
-        }
-    }
-
     static int[] intArrayParam(String param) {
         return Arrays.stream(param.split(",")).mapToInt(Integer::parseInt).toArray();
     }

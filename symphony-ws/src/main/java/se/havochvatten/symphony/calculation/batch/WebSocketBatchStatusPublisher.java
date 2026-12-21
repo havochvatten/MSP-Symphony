@@ -15,7 +15,8 @@ public class WebSocketBatchStatusPublisher implements BatchStatusPublisher {
     @Override
     public void publish(int batchCalculationId, BatchCalculationDto status) {
         try {
-            BatchStatusEndpoint.send(batchCalculationId, mapper.writeValueAsString(status));
+            BatchStatusEndpoint.REGISTRY.send(batchCalculationId, mapper.writeValueAsString(status),
+                (connection, json) -> connection.sendTextAndAwait(json));
         } catch (JsonProcessingException e) {
             LOG.warn("Could not serialise the status of batch {}", batchCalculationId, e);
         }
@@ -23,6 +24,6 @@ public class WebSocketBatchStatusPublisher implements BatchStatusPublisher {
 
     @Override
     public void forget(int batchCalculationId) {
-        BatchStatusEndpoint.forget(batchCalculationId);
+        BatchStatusEndpoint.REGISTRY.forget(batchCalculationId);
     }
 }

@@ -23,7 +23,6 @@ import se.havochvatten.symphony.util.ODSStyles;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import java.io.*;
 import java.util.*;
@@ -76,7 +75,7 @@ public class ReportService {
     @Inject
     private Operations operations;
 
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     EntityManager em;
 
     @Inject

@@ -17,6 +17,7 @@ import se.havochvatten.symphony.service.CalibrationService;
 import se.havochvatten.symphony.service.PropertiesService;
 
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.CacheControl;
@@ -34,6 +35,7 @@ import java.util.Map;
  * constants, rarity indices etc).
  */
 
+@ApplicationScoped
 @Path("/calibration")
 @Tag(name ="/calibration")
 @RolesAllowed({"GRP_SYMPHONY_ADMIN", "GRP_SYMPHONY"})

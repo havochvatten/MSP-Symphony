@@ -2,10 +2,9 @@ package se.havochvatten.symphony.web;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.apache.commons.io.IOUtils;
 import org.geotools.geopkg.GeoPackage;
-import org.jboss.resteasy.plugins.providers.multipart.InputPart;
-import org.jboss.resteasy.plugins.providers.multipart.MultipartFormDataInput;
+import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 import se.havochvatten.symphony.dto.AreaImportResponse;
 import se.havochvatten.symphony.dto.FrontendErrorDto;
 import se.havochvatten.symphony.dto.UserDefinedAreaDto;
@@ -15,16 +14,17 @@ import se.havochvatten.symphony.service.GeoPackageImportStore;
 import se.havochvatten.symphony.service.UserService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +33,8 @@ import java.util.logging.Logger;
 
 import static se.havochvatten.symphony.web.WebUtil.noPrincipalStr;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 @Tag(name = "/userdefinedarea")
 @Path("user")
 public class UserREST {
@@ -84,27 +85,23 @@ public class UserREST {
     @Produces(MediaType.APPLICATION_JSON)
     @RolesAllowed("GRP_SYMPHONY")
     public Response uploadAndInspectUserDefinedArea(@Context SecurityContext sc,
-                                                    MultipartFormDataInput input)
+                                                    @RestForm("package") FileUpload upload)
         throws SymphonyStandardAppException, IOException {
 
-        var map = input.getFormDataMap();
-        if (!map.containsKey("package"))
+        if (upload == null)
             throw new BadRequestException();
 
-        var parts = map.get("package");
-        InputPart part = parts.get(0);
-        LOG.info(() -> "Received file: "+getFilenameFromHeader(part.getHeaders()));
+        LOG.info(() -> "Received file: " + upload.fileName());
         // TODO: verify content-type?
 
-        // Write received file to a tempfile since GeoPackage constructor can only take file objects
+        // Copy the upload to a file of our own: the GeoPackage constructor only takes files, and the upload itself is
+        // deleted when the request ends, while the copy has to stay until the import is confirmed
         java.nio.file.Path packagePath = null;
         File packageFile;
         try {
-            InputStream inputStream = part.getBody(InputStream.class, null);
-            byte[] bytes = IOUtils.toByteArray(inputStream);
             packagePath = Files.createTempFile(TEMP_DIR, null, null);
+            Files.copy(upload.uploadedFile(), packagePath, StandardCopyOption.REPLACE_EXISTING);
             packageFile = packagePath.toFile();
-            WebUtil.writeFile(bytes, packageFile);
         } catch (IOException e) {
             if (packagePath != null)
                 Files.deleteIfExists(packagePath);
@@ -162,26 +159,6 @@ public class UserREST {
         } catch (IOException e) {
             LOG.log(Level.WARNING, e, () -> "Could not delete imported GeoPackage " + path);
         }
-    }
-
-    /**
-     * header sample
-     * {
-     * 	Content-Type=[image/png],
-     * 	Content-Disposition=[form-data; name="file"; filename="filename.extension"]
-     * }
-     *
-     * Copied from https://mkyong.com/webservices/jax-rs/file-upload-example-in-resteasy/
-     **/
-    private String getFilenameFromHeader(MultivaluedMap<String, String> header) {
-        String[] contentDisposition = header.getFirst("Content-Disposition").split(";");
-        for (String filename : contentDisposition) {
-            if ((filename.trim().startsWith("filename"))) {
-                String[] name = filename.split("=");
-                return name[1].trim().replace("\"", "");
-            }
-        }
-        return null;
     }
 
     @PUT
