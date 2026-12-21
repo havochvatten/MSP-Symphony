@@ -4,6 +4,8 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
@@ -20,6 +22,8 @@ public class BatchCalculationRunnerTest {
         final CountDownLatch release = new CountDownLatch(1);
         final boolean fail;
         volatile BooleanSupplier cancelled;
+        /** The cancel supplier of every batch that has started, by batch id. */
+        final Map<Integer, BooleanSupplier> cancelledById = new ConcurrentHashMap<>();
 
         BlockingProcessor(boolean fail) {
             this.fail = fail;
@@ -28,6 +32,7 @@ public class BatchCalculationRunnerTest {
         @Override
         public void process(int batchCalculationId, BooleanSupplier cancelled) {
             this.cancelled = cancelled;
+            cancelledById.put(batchCalculationId, cancelled);
             started.countDown();
             await(release);
             if (fail)
@@ -47,7 +52,7 @@ public class BatchCalculationRunnerTest {
     @After
     public void tearDown() throws InterruptedException {
         processor.release.countDown();
-        awaitTrue(() -> !runner.isRunning(1));
+        awaitTrue(() -> !runner.isRunning(1) && !runner.isRunning(2));
         runner.shutdown();
     }
 
@@ -96,14 +101,15 @@ public class BatchCalculationRunnerTest {
     }
 
     @Test
-    public void cancelAffectsOnlyThatBatch() {
+    public void cancelAffectsOnlyThatBatch() throws InterruptedException {
         runner.onQueued(new BatchCalculationQueued(1));
-        await(processor.started);
-        BooleanSupplier first = processor.cancelled;
+        runner.onQueued(new BatchCalculationQueued(2));
+        awaitTrue(() -> processor.cancelledById.size() == 2);
 
-        runner.cancel(2);
+        assertTrue(runner.cancel(1));
 
-        assertFalse(first.getAsBoolean());
+        assertTrue(processor.cancelledById.get(1).getAsBoolean());
+        assertFalse(processor.cancelledById.get(2).getAsBoolean());
     }
 
     @Test

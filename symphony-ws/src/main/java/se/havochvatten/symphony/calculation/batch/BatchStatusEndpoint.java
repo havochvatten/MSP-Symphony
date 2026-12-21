@@ -11,6 +11,7 @@ import java.io.UncheckedIOException;
 /**
  * Pushes the progress of a batch calculation to the browsers listening to that batch. The batch
  * runs in-process and publishes through {@link #send}; nothing is relayed between connections.
+ * A browser that connects gets the last status of its batch at once, see {@link BatchStatusRegistry}.
  */
 @ServerEndpoint("/batch-status/{batchId}")
 public class BatchStatusEndpoint {
@@ -18,7 +19,7 @@ public class BatchStatusEndpoint {
 
     @OnOpen
     public void onOpen(Session session, @PathParam("batchId") int batchId) {
-        REGISTRY.register(batchId, session);
+        REGISTRY.register(batchId, session, BatchStatusEndpoint::sendText);
     }
 
     @OnClose
@@ -28,6 +29,10 @@ public class BatchStatusEndpoint {
 
     static void send(int batchId, String json) {
         REGISTRY.send(batchId, json, BatchStatusEndpoint::sendText);
+    }
+
+    static void forget(int batchId) {
+        REGISTRY.forget(batchId);
     }
 
     private static void sendText(Session session, String json) {

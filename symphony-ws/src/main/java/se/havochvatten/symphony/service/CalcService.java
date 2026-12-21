@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import se.havochvatten.symphony.calculation.*;
 import se.havochvatten.symphony.calculation.batch.BatchCalculationQueued;
 import se.havochvatten.symphony.calculation.batch.BatchCalculationRunner;
+import se.havochvatten.symphony.calculation.batch.BatchStatusPublisher;
 import se.havochvatten.symphony.calculation.jai.CIA.CumulativeImpactOp;
 import se.havochvatten.symphony.dto.*;
 import se.havochvatten.symphony.dto.SensitivityMatrix;
@@ -118,6 +119,9 @@ public class CalcService {
 
     @Inject
     Event<BatchCalculationQueued> batchQueued;
+
+    @Inject
+    BatchStatusPublisher batchStatusPublisher;
 
     public List<CalculationResultSliceDto> getBaseLineCalculations(String baselineName) throws SymphonyStandardAppException {
         BaselineVersion baseline = baselineVersionService.getVersionByName(baselineName);
@@ -675,6 +679,7 @@ public class CalcService {
                 SymphonyModelErrorCode.BATCH_CALCULATION_JOB_RUNNING.getErrorMessage());
         else {
             delete(batchCalculation);
+            batchStatusPublisher.forget(batchCalculation.getId());
         }
     }
 

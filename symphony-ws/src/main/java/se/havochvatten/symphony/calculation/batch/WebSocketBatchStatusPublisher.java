@@ -20,4 +20,9 @@ public class WebSocketBatchStatusPublisher implements BatchStatusPublisher {
             LOG.warn("Could not serialise the status of batch {}", batchCalculationId, e);
         }
     }
+
+    @Override
+    public void forget(int batchCalculationId) {
+        BatchStatusEndpoint.forget(batchCalculationId);
+    }
 }
