@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,13 +50,13 @@ public final class BatchStatusRegistry<C> {
         }
     }
 
-    public void unregister(C connection) {
-        for (Map.Entry<Integer, Batch<C>> entry : batches.entrySet()) {
-            Batch<C> batch = entry.getValue();
-            synchronized (batch) {
-                if (batch.connections.remove(connection) && batch.connections.isEmpty() && batch.last == null)
-                    batches.remove(entry.getKey(), batch);
-            }
+    public void unregister(int batchId, C connection) {
+        Batch<C> batch = batches.get(batchId);
+        if (batch == null)
+            return;
+        synchronized (batch) {
+            if (batch.connections.remove(connection) && batch.connections.isEmpty() && batch.last == null)
+                batches.remove(batchId, batch);
         }
     }
 
@@ -70,7 +71,8 @@ public final class BatchStatusRegistry<C> {
                 if (batches.get(batchId) != batch)
                     continue; // removed meanwhile, take the current one
                 batch.last = message;
-                for (C connection : batch.connections)
+                // Over a copy, so a sender that unregisters a connection does not break the loop
+                for (C connection : List.copyOf(batch.connections))
                     deliver(batchId, connection, message, sender);
                 return;
             }
