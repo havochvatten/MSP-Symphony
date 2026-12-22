@@ -2,9 +2,10 @@
 #
 # Version updates run once a week, Monday morning, and only offer releases
 # that are at least seven days old. Minor and patch updates arrive grouped:
-# Angular in one pull request, the rest of npm in another, and one each for
-# Maven and GitHub Actions. Majors arrive one by one, except Font Awesome's
-# and ngx-translate's, which arrive together. Nothing is merged automatically.
+# Angular in one pull request and the rest of npm in another, Quarkus in one and
+# the rest of Maven in another, and one for GitHub Actions. Majors arrive one by
+# one, except Font Awesome's and ngx-translate's, which arrive together. Nothing
+# is merged automatically.
 #
 # Security updates are opened as soon as an advisory is published, regardless
 # of schedule, cooldown and open-pull-requests-limit. They are grouped into one
@@ -113,6 +114,16 @@ updates:
       default-days: 7
     open-pull-requests-limit: 3
     groups:
+      # The Quarkus BOM and the Maven plugin are released together. Listed before
+      # maven-minor-and-patch because a dependency joins the first group that
+      # matches it.
+      quarkus:
+        patterns:
+          - "io.quarkus.platform:*"
+          - "io.quarkus:*"
+        update-types:
+          - "minor"
+          - "patch"
       maven-minor-and-patch:
         patterns:
           - "*"
@@ -126,24 +137,16 @@ updates:
     ignore:
       # JTS comes from GeoTools (29.6 uses JTS 1.19.0) and must move with it.
       - dependency-name: "org.locationtech.jts*"
-      # Provided by the WildFly application server at runtime (scope provided
-      # in pom.xml). Bumping them in the pom changes nothing that runs; they
-      # move when the server is upgraded. Remove this block when the backend
-      # moves to Quarkus.
-      - dependency-name: "jakarta.platform:jakarta.jakartaee-api"
-      - dependency-name: "jakarta.batch:jakarta.batch-api"
-      - dependency-name: "org.postgresql:postgresql"
-      - dependency-name: "org.hibernate.orm:hibernate-core"
-      - dependency-name: "com.fasterxml.jackson.core:jackson-annotations"
-      - dependency-name: "com.fasterxml.jackson.core:jackson-databind"
-      - dependency-name: "com.fasterxml.jackson.datatype:jackson-datatype-jdk8"
-      - dependency-name: "com.fasterxml.jackson.jakarta.rs:jackson-jakarta-rs-json-provider"
-      - dependency-name: "org.jboss.resteasy:resteasy-core"
-      - dependency-name: "org.jboss.resteasy:resteasy-servlet-initializer"
-      - dependency-name: "org.jboss.resteasy:resteasy-multipart-provider"
-      - dependency-name: "org.jboss.resteasy:resteasy-jackson2-provider"
-      - dependency-name: "org.jboss:jboss-vfs"
-      - dependency-name: "org.jberet:jberet-core"
+      # The backend stays on a Quarkus LTS line (3.40). Move to the next LTS by
+      # hand, with its migration guide.
+      - dependency-name: "io.quarkus.platform:*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+      - dependency-name: "io.quarkus:*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
 
   - package-ecosystem: "github-actions"
     directory: "/"

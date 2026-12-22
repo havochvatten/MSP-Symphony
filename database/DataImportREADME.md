@@ -126,22 +126,19 @@ calculation domain(s).
 1. Create a scenario with desired parameters (ecosystem and pressure components to be included, choice of matrix etc.). 
    Make note of the scenario id. (For instance by inspecting the value of of the _id_ property in the response to the 
    request to `/symphony-ws/service/scenario` when creating a scenario.)    
-2. Make a PUT request to `/symphony-ws/service/percentile-normalization-values/<scenario id>/<calculation area 
+2. Make a PUT request to `/symphony-ws/service/calibration/percentile-normalization-values/<scenario id>/<calculation area 
    id>` using your REST client of choice. Make sure you are authenticated with a user having the GRP_SYMPHONY_ADMIN role prior 
-   to making the request (through a call to `/symphony-ws/service/login`). Example:
+   to making the request (through a call to `/symphony-ws/service/login`). The user also has to own the scenario, so do both
+   steps with the same user. The login is a form post, with both values URL-encoded. Example:
 
 ```
 POST https://your.server.com/symphony-ws/service/login
-Content-Type: application/json
+Content-Type: application/x-www-form-urlencoded
 
-{
-    "username":"<admin username>",
-    "password":"<admin password>"
-}
+username=<admin username>&password=<admin password>
 
 ### Assuming your REST client preserves session cookies between requests you can now do:
-PUT http://your.server.com/symphony-ws/service/calibration/percentile-normalization-values/<scenario 
-id>/<calculation area id>
+PUT https://your.server.com/symphony-ws/service/calibration/percentile-normalization-values/<scenario id>/<calculation area id>
 ```
 
 The actual percentile used can be controlled through the _calc.normalization.histogram.percentile_ property (default 

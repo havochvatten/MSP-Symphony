@@ -29,8 +29,8 @@ for that category in the UI. A directory whose name matches no baseline is
 ignored without an error.
 
 The configs are read once, when the application starts. After adding or
-changing them, deploy the WAR again or restart the application server. The
-server log shows which baselines got models, in lower case:
+changing them, restart the backend. Its log shows which baselines got models,
+in lower case:
 
 ```
 INFO  [se.havochvatten.symphony.service.SummaryModelConfigService] ... Summary models loaded for baselines: [baseline2019_cm]

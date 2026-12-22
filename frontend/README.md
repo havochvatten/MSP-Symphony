@@ -98,13 +98,18 @@ export const environment = {
 
 ## Development server
 
-Run `ng serve --ssl` (or `npm start`) for a dev server. Navigate to [https://localhost:4200/](https://localhost:4200/). The app will automatically reload if you change any of the source files.
+Run `ng serve --ssl` (or `npm start`) for a dev server. It needs a certificate first, see [Local SSL certificate](#local-ssl-certificate). Navigate to [https://localhost:4200/](https://localhost:4200/). The app will automatically reload if you change any of the source files.
  
-There is a possibility of pointing the dev server frontend code to various backend configurations by setting a `PROXY_TARGET` environment variable. See the file `proxy.conf.json` for more information.
+The dev server forwards API calls and the batch progress WebSocket to a backend. The `PROXY_TARGET` environment variable selects which one, from the list in `proxy.conf.js`:
+
+- `local` is a backend on your own machine, at `http://127.0.0.1:8080`. This is where `mvn quarkus:dev` listens.
+- `remote` is the default. Its address in the file is a placeholder, so change it to your own server.
+
+For example, without HTTPS: `PROXY_TARGET=local ng serve --ssl=false`.
 
 ### Local SSL certificate
 
-To avoid browser complaints of bad SSL certificate (and make autocomplete work in login form when using devserver) you can generate your own certificate using `ng run generate-cert`. Make sure you also tell your machine to trust it as a root certificate.
+To avoid browser complaints of bad SSL certificate (and make autocomplete work in login form when using devserver) you can generate your own certificate using `npm run generate-cert`. Make sure you also tell your machine to trust it as a root certificate.
 
 ## Code scaffolding
 
