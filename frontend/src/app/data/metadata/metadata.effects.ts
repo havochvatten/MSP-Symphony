@@ -5,9 +5,9 @@ import {
   catchError,
   concatMap,
   debounceTime,
+  filter,
   map,
   mergeMap,
-  skipWhile,
   switchMap
 } from 'rxjs/operators';
 import { forkJoin, Observable, of } from 'rxjs';
@@ -47,7 +47,8 @@ export class MetadataEffects {
           ])
         )
       ),
-      skipWhile(([, activeBaseline]) => !activeBaseline),
+      // Logout clears the baseline again, so this is not only a matter of the first load
+      filter(([, activeBaseline]) => !!activeBaseline),
       mergeMap(([action, activeBaseline, scenario]) => {
         const baselineName =
           action.type === MetadataActions.fetchMetadata.type
