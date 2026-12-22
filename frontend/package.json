@@ -57,10 +57,10 @@
     "uuid": "^14.0.3"
   },
   "devDependencies": {
-    "@angular-devkit/build-angular": "^21.2.31",
-    "@angular-eslint/builder": "^21.4.0",
-    "@angular-eslint/schematics": "^21.4.0",
-    "@angular/cli": "^21.2.31",
+    "@angular-devkit/build-angular": "^22.3.2",
+    "@angular-eslint/builder": "^22.8.0",
+    "@angular-eslint/schematics": "^22.8.0",
+    "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^21.2.27",
     "@angular/language-service": "^21.2.27",
     "@eslint/js": "^10.0.1",
@@ -70,7 +70,7 @@
     "@types/jasmine": "~7.0.0",
     "@types/jasminewd2": "~2.0.13",
     "@types/node": "^24.19.4",
-    "angular-eslint": "^21.4.0",
+    "angular-eslint": "^22.8.0",
     "autoprefixer": "^10.7.1",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
