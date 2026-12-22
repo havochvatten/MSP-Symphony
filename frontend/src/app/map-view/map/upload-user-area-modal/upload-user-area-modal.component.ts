@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { DialogRef } from '@shared/dialog/dialog-ref';
 import AreaService from '@data/area/area.service';
 import { DialogConfig } from '@shared/dialog/dialog-config';
@@ -8,7 +9,6 @@ import { State } from '@src/app/app-reducer';
 import { AreaActions } from '@data/area';
 import { finalize } from 'rxjs/operators';
 import { faExclamationCircle } from '@fortawesome/free-solid-svg-icons';
-import { ServerError } from '@data/message/message.interfaces';
 
 @Component({
   selector: 'app-upload-user-area-modal',
@@ -21,6 +21,7 @@ export class UploadUserAreaModalComponent {
   private store = inject<Store<State>>(Store);
   private dialog = inject(DialogRef);
   private config = inject(DialogConfig);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly requiredFileType: string;
   errorIcon = faExclamationCircle;
@@ -29,7 +30,7 @@ export class UploadUserAreaModalComponent {
   loading = false;
   uploadedArea?: UploadedUserDefinedArea;
   firstFeatureId?: string;
-  inspectionError?: ServerError;
+  inspectionErrorCode?: string;
 
   constructor() {
     const config = this.config;
@@ -50,16 +51,24 @@ export class UploadUserAreaModalComponent {
 
       this.areaService
         .uploadUserArea(formdata)
-        .pipe(finalize(() => (this.loading = false)))
+        .pipe(
+          finalize(() => {
+            this.loading = false;
+            this.cdr.markForCheck();
+          })
+        )
         .subscribe({
           next: (inspectionResults) => {
             this.uploadedArea = inspectionResults;
             if (inspectionResults.featureIdentifiers.length > 0)
               this.firstFeatureId = inspectionResults.featureIdentifiers[0];
+            this.cdr.markForCheck();
           },
-          error: (err) => {
+          error: (err: HttpErrorResponse) => {
             // TODO: Show in dialog instead of new modal
-            this.inspectionError = err;
+            // No code when the answer does not come from Symphony, or when the file is over the size limit
+            this.inspectionErrorCode = err.error?.errorCode ?? 'OTHER_ERROR';
+            this.cdr.markForCheck();
             // this.store.dispatch(AreaActions.inspectUserUploadedAreaFailure({ error: { status, message } }));
           }
         });
@@ -91,6 +100,6 @@ export class UploadUserAreaModalComponent {
   };
 
   private clearState() {
-    this.uploadedArea = this.inspectionError = this.firstFeatureId = undefined;
+    this.uploadedArea = this.inspectionErrorCode = this.firstFeatureId = undefined;
   }
 }

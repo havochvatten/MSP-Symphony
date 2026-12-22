@@ -491,7 +491,10 @@
                 },
                 "error": {
                     "NOT_A_GEOPACKAGE": "The chosen file is not a GeoPackage",
-                    "GEOPACKAGE_NO_FEATURES": "GeoPackage does not contain any areas."
+                    "GEOPACKAGE_NO_FEATURES": "GeoPackage does not contain any areas.",
+                    "GEOPACKAGE_MISSING_GEOMETRY": "The areas in the GeoPackage have no geometry.",
+                    "GEOPACKAGE_OPEN_ERROR": "The GeoPackage could not be opened.",
+                    "OTHER_ERROR": "The file could not be uploaded. Check that it is not too large and try again."
                 }
             },
             "rename": {

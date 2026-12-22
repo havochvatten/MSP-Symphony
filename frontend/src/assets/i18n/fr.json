@@ -491,7 +491,10 @@
                 },
                 "error": {
                     "NOT_A_GEOPACKAGE": "Le fichier n'es pas un fichier GeoPackage",
-                    "GEOPACKAGE_NO_FEATURES": "Le fichier GeoPackage ne contient pas de zones correspondantes."
+                    "GEOPACKAGE_NO_FEATURES": "Le fichier GeoPackage ne contient pas de zones correspondantes.",
+                    "GEOPACKAGE_MISSING_GEOMETRY": "Les zones du fichier GeoPackage n'ont pas de géométrie.",
+                    "GEOPACKAGE_OPEN_ERROR": "Le fichier GeoPackage n'a pas pu être ouvert.",
+                    "OTHER_ERROR": "Le fichier n'a pas pu être importé. Vérifiez qu'il n'est pas trop volumineux et réessayez."
                 }
             },
             "rename": {
