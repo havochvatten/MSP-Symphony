@@ -491,7 +491,10 @@
                 },
                 "error": {
                     "NOT_A_GEOPACKAGE": "Filen är inte ett GeoPackage-arkiv!",
-                    "GEOPACKAGE_NO_FEATURES": "GeoPackage-arkivet innehåller inga områden."
+                    "GEOPACKAGE_NO_FEATURES": "GeoPackage-arkivet innehåller inga områden.",
+                    "GEOPACKAGE_MISSING_GEOMETRY": "Områdena i GeoPackage-arkivet saknar geometri.",
+                    "GEOPACKAGE_OPEN_ERROR": "GeoPackage-arkivet kunde inte öppnas.",
+                    "OTHER_ERROR": "Filen kunde inte läsas in. Kontrollera att den inte är för stor och försök igen."
                 }
             },
             "rename": {

@@ -1,13 +1,9 @@
 package se.havochvatten.symphony.exception;
 
-import jakarta.ejb.ApplicationException;
-
 /**
- * Application exception to be used for checked exceptions which will be unchanged by the EJB container.
- * Should only be used when we want to process the results with a try catch at the client.
+ * Checked application exception. Should only be used when we want to process the results with a try catch at the
+ * client. The transactional beans name it in rollbackOn, so it rolls back their transaction.
  */
-
-@ApplicationException(rollback = true)
 public class SymphonyStandardAppException extends Exception {
     private static final long serialVersionUID = 1L;
 

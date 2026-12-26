@@ -85,7 +85,6 @@ public class CompoundComparison {
 
     @NotNull
     @Column(name = "cmp_timestamp", nullable = false)
-    @Temporal(TemporalType.TIMESTAMP)
     private Date timestamp;
 
     public CompoundComparison() {}

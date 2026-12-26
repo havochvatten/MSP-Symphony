@@ -1,14 +1,17 @@
 package se.havochvatten.symphony.web;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 @Tag(name ="/ping")
 @Path("ping")
 public class SystemHealthREST {

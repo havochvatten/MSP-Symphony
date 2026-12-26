@@ -29,7 +29,6 @@ import jakarta.inject.Inject;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import java.io.File;
 import java.io.IOException;
 import java.security.Principal;
@@ -42,7 +41,7 @@ import java.util.Map;
 public class UserService {
     private static final Logger LOG = LoggerFactory.getLogger(UserService.class);
 
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     private EntityManager em;
     private static final ObjectMapper mapper = new ObjectMapper();
 

@@ -9,14 +9,16 @@ import se.havochvatten.symphony.service.CalculationAreaService;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 // TODO Move to se/havochvatten/symphony/web/CalcAreaSensMatrixREST.java?
 @Tag(name = "/calculationparams")
 @Path("calculationparams")

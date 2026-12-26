@@ -47,7 +47,7 @@ public class BatchStatusRegistryTest {
     @Test
     public void unregisteredConnectionGetsNothing() {
         reg.register(1, "a", sender);
-        reg.unregister("a");
+        reg.unregister(1, "a");
 
         reg.send(1, "m", sender);
 
@@ -63,6 +63,21 @@ public class BatchStatusRegistryTest {
             if (c.equals("bad"))
                 throw new RuntimeException("closed");
             sender.accept(c, m);
+        });
+
+        assertEquals(Map.of("ok", List.of("m")), sent);
+    }
+
+    @Test
+    public void senderThatUnregistersItsConnectionDoesNotStopOthers() {
+        reg.register(1, "closing", sender);
+        reg.register(1, "ok", sender);
+
+        reg.send(1, "m", (c, m) -> {
+            if (c.equals("closing"))
+                reg.unregister(1, c);
+            else
+                sender.accept(c, m);
         });
 
         assertEquals(Map.of("ok", List.of("m")), sent);
@@ -125,7 +140,7 @@ public class BatchStatusRegistryTest {
     public void unregisterKeepsTheLastMessageForTheNextConnection() {
         reg.register(1, "a", sender);
         reg.send(1, "m", sender);
-        reg.unregister("a");
+        reg.unregister(1, "a");
 
         reg.register(1, "b", sender);
 

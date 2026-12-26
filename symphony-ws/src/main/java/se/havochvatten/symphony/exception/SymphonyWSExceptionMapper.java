@@ -2,10 +2,9 @@ package se.havochvatten.symphony.exception;
 
 import se.havochvatten.symphony.dto.FrontendErrorDto;
 
-import jakarta.ejb.EJBAccessException;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
@@ -27,13 +26,15 @@ public class SymphonyWSExceptionMapper implements ExceptionMapper<Exception> {
             resp = Response.status(Response.Status.NO_CONTENT);
         else if (e instanceof NotFoundException)
             resp = Response.status(Response.Status.NOT_FOUND);
-        else if (e instanceof BadRequestException)
+        else if (e instanceof WebApplicationException ex
+            && ex.getResponse().getStatus() == Response.Status.BAD_REQUEST.getStatusCode())
+            // Not only BadRequestException: Quarkus REST throws a plain WebApplicationException for malformed JSON
             resp = Response.status(Response.Status.BAD_REQUEST);
         else if (e instanceof SymphonyStandardAppException ex) {
             LOGGER.log(Level.SEVERE, e::toString);
             resp = Response.status(Response.Status.BAD_REQUEST).
                     entity(new FrontendErrorDto(ex.getErrorCode().getErrorKey(), ex.getErrorCode().getErrorMessage()));
-        } else if (e instanceof EJBAccessException || e instanceof NotAuthorizedException) {
+        } else if (e instanceof NotAuthorizedException) {
             resp = Response.status(Response.Status.UNAUTHORIZED);
         } else {
             LOGGER.log(Level.SEVERE, e.toString(), e);

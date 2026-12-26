@@ -14,6 +14,7 @@ import se.havochvatten.symphony.service.ReportService;
 import se.havochvatten.symphony.util.RequestLocale;
 
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
@@ -29,6 +30,7 @@ import static se.havochvatten.symphony.web.CalculationREST.getImplicitDiffCovera
 import static se.havochvatten.symphony.web.CalculationREST.hasAccess;
 
 
+@ApplicationScoped
 @Path("/report")
 @Tag(name ="/report")
 public class ReportREST {

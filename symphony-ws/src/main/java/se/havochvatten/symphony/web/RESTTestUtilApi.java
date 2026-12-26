@@ -8,9 +8,10 @@ import se.havochvatten.symphony.entity.Scenario;
 import se.havochvatten.symphony.service.PropertiesService;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -18,14 +19,15 @@ import jakarta.ws.rs.core.Response;
 import java.util.List;
 
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 @Path("testutilapi")
 @RolesAllowed("GRP_SYMPHONY_ADMIN")
 @Tag(name ="/testutilapi")
 public class RESTTestUtilApi {
     @Inject
     PropertiesService props;
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     private EntityManager em;
 
     @DELETE

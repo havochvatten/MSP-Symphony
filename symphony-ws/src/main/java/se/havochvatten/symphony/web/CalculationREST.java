@@ -34,6 +34,7 @@ import se.havochvatten.symphony.service.normalizer.StatsNormalizer;
 import se.havochvatten.symphony.util.StyleFingerprint;
 
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.NoResultException;
 import jakarta.ws.rs.*;
@@ -65,6 +66,7 @@ import static se.havochvatten.symphony.web.WebUtil.noPrincipalStr;
  * This class handles request decoding, result color-mapping and image encoding.
  */
 
+@ApplicationScoped
 @Path("/calculation")
 @Tag(name = "/calculation")
 public class CalculationREST {

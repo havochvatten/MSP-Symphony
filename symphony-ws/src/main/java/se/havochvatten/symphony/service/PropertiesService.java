@@ -1,5 +1,6 @@
 package se.havochvatten.symphony.service;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -15,10 +16,10 @@ public class PropertiesService {
 
     private final java.util.Properties props = new Properties(); // java.util.Properties is thread-safe
 
-    // Because we do not depend on any other injected services use constructor instead of
-    // @PostConstruct. This also makes it possible to use the service in tests without resorting
-    // to a container.
-    public PropertiesService() {
+    // Loaded in @PostConstruct rather than in the constructor: the client proxy runs the constructor too, which would
+    // read and log the files twice. Tests without a container call load() themselves.
+    @PostConstruct
+    public void load() {
         Properties defaults = new Properties();
 
         String override = System.getProperty("se.symphony.global");

@@ -4,7 +4,6 @@ import jakarta.inject.Inject;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Tuple;
 import jakarta.persistence.TypedQuery;
 import se.havochvatten.symphony.dto.*;
@@ -22,7 +21,7 @@ import java.util.logging.Logger;
 public class MetaDataService {
     private static final Logger logger = Logger.getLogger(MetaDataService.class.getName());
 
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     EntityManager em;
 
     @Inject

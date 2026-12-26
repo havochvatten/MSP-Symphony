@@ -11,7 +11,8 @@ import se.havochvatten.symphony.service.CalculationAreaService;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -22,7 +23,8 @@ import se.havochvatten.symphony.web.filter.PublicOrRestricted;
 import java.net.URI;
 import java.util.List;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 @Tag(name = "/calculationarea")
 @Path("calculationarea")
 @RolesAllowed("GRP_SYMPHONY")

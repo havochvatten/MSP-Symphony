@@ -5,7 +5,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.security.PermitAll;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.json.JsonArray;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.CacheControl;
@@ -41,7 +42,8 @@ import static jakarta.ws.rs.core.Response.ok;
 import static se.havochvatten.symphony.util.MetaDataUtil.addMetaData;
 import static se.havochvatten.symphony.util.MetaDataUtil.readMetaData;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 @Path("/datalayer")
 @Tag(name = "/datalayer")
 public class DataLayerREST {

@@ -31,10 +31,10 @@
     <p class="import-all" [innerHTML]="'map.user-area.upload.modal.notice.multi-layer-all' | translate"></p>
   }
 
-  @if (inspectionError) {
+  @if (inspectionErrorCode) {
     <div class="notice error">
       <app-icon iconType="info-circle"></app-icon>
-      <p>{{ 'map.user-area.upload.error.'+inspectionError.errorCode | translate }}</p>
+      <p>{{ 'map.user-area.upload.error.'+inspectionErrorCode | translate }}</p>
     </div>
   }
 </ng-container>

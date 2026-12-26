@@ -6,27 +6,23 @@
   - [2. Install and Configure WSL2 + Ubuntu](#2-install-and-configure-wsl2--ubuntu)
   - [3. Clone the MSP-Symphony Repository](#3-clone-the-msp-symphony-repository)
   - [4. PostgreSQL + PostGIS Setup (with Baseline Data)](#4-postgresql--postgis-setup)
-    - [4.1 Start and Enable PostgreSQL](#41-start-and-enable-postgresql-)
+    - [4.1 Start and Enable PostgreSQL](#41-start-and-enable-postgresql)
     - [4.2 Configure Authentication and connections](#42-configure-authentication-and-connections)
     - [4.3 Create Database User, Database and Enable PostGIS](#43-create-database-user-database-and-enable-postgis)
     - [4.4 Populate Database](#44-populate-database)
-  - [5. Install WildFly 39.0.1.Final](#5-install-wildfly-3901final)
-  - [6. Deploy PostgreSQL JDBC Driver](#6-deploy-postgresql-jdbc-driver)
-  - [7. Configure WildFly (Datasource + Security)](#7-configure-wildfly-datasource--security)
-  - [8. Add Application User for Login](#8-add-application-user-for-login)
-  - [9. Create and Populate Cache, Config and Data Directories](#9-create-and-populate-cache-config-and-data-directories)
-    - [9.1 Cache directories](#91-cache-directories)
-    - [9.2 Config directory](#92-config-directory)
-    - [9.3 Data directory](#93-data-directory)
-  - [10. Optimize WildFly JVM Settings](#10-optimize-wildfly-jvm-settings)
-  - [11. Build and Deploy Backend](#11-build-and-deploy-backend)
-  - [12. Frontend Setup](#12-frontend-setup)
+  - [5. Add Application User for Login](#5-add-application-user-for-login)
+  - [6. Create and Populate Cache, Config and Data Directories](#6-create-and-populate-cache-config-and-data-directories)
+    - [6.1 Cache directories](#61-cache-directories)
+    - [6.2 Config directory](#62-config-directory)
+    - [6.3 Data directory](#63-data-directory)
+  - [7. Start the Backend](#7-start-the-backend)
+  - [8. Frontend Setup](#8-frontend-setup)
 - [Troubleshooting](#troubleshooting)
-  - [Postgresql / Database](#postgresql--database)
-  - [Wildfly / Backend](#wildfly--backend)
+  - [PostgreSQL / Database](#postgresql--database)
+  - [Backend](#backend)
+  - [General](#general)
 
-_Tested on_: Windows 11 + WSL2 (Ubuntu 22.04/24.04)  
-_Target_: WildFly 39 + PostgreSQL 16 + PostGIS + Angular frontend
+_Target_: Quarkus backend + PostgreSQL 16 + PostGIS + Angular frontend
 
 ## Quick Daily Start (After Initial Setup)
 
@@ -36,20 +32,21 @@ _Target_: WildFly 39 + PostgreSQL 16 + PostGIS + Angular frontend
 sudo service postgresql start
 ```
 
-#### Terminal 2 – WildFly
+#### Terminal 2 - Backend
 
 ```sh
+source ~/symphony-local/backend.env
 cd ~/repos/MSP-Symphony/symphony-ws
-mvn clean package -DskipTests
-cp target/*.war $WILDFLY_HOME/standalone/deployments/
-$WILDFLY_HOME/bin/standalone.sh -c standalone-full.xml
+mvn quarkus:dev -Dquarkus.datasource.db-version=16
 ```
 
-Terminal 3 – Frontend
+Use your own PostgreSQL version, see [step 7](#7-start-the-backend).
 
-```
+#### Terminal 3 - Frontend
+
+```sh
 cd ~/repos/MSP-Symphony/frontend
-ng serve --proxy-config proxy.conf.json --ssl=false
+PROXY_TARGET=local ng serve --ssl=false
 ```
 
 Open browser → http://localhost:4200
@@ -104,7 +101,7 @@ git clone https://github.com/havochvatten/MSP-Symphony.git
 ```
 
 The backend unit tests read their test data from a git submodule
-(`symphony-ws/src/test/resources`). The build in step 11 skips the tests, but to run them, fetch the
+(`symphony-ws/src/test/resources`). Starting the backend in step 7 does not run the tests, but to run them, fetch the
 submodule once:
 
 ```sh
@@ -199,125 +196,71 @@ A "streamlined" instruction to accomplish this will be included here shortly.
 
 _( TODO! Write generic "quickstart" instruction utilizing [symphony-import-tool](https://github.com/havochvatten/symphony-import) )_
 
-### 5. Install WildFly 39.0.1.Final
+### 5. Add Application User for Login
 
-Download and install:
-
-```sh
-cd ~
-wget
-https://github.com/wildfly/wildfly/releases/download/39.0.1.Final/wildfly-39.0.1.Final.tar.gz
-sudo mkdir -p /opt/wildfly
-sudo tar -xzf wildfly-39.0.1.Final.tar.gz -C /opt/wildfly --strip-
-components=1
-sudo chown -R $USER:$USER /opt/wildfly
-sudo ln -s /opt/wildfly /opt/wildfly-current
-```
-
-Set environment variables:
+For local development the backend reads its users from two text files. Create a directory for them outside the
+repository, which only you can read:
 
 ```sh
-echo 'export WILDFLY_HOME=/opt/wildfly-current' >> ~/.bashrc
-echo 'export PATH=$WILDFLY_HOME/bin:$PATH' >> ~/.bashrc
-source ~/.bashrc
+mkdir -p ~/symphony-local
+chmod 700 ~/symphony-local
 ```
 
-### 6. Deploy PostgreSQL JDBC Driver
+Create the file with user names and passwords. The user name has to be in lower case, or the backend does not start:
 
 ```sh
-cd $WILDFLY_HOME/standalone/deployments
-wget https://jdbc.postgresql.org/download/postgresql-42.7.4.jar -O postgresql.jar
+nano ~/symphony-local/users.properties
 ```
 
-### 7. Configure WildFly (Datasource + Security)
+```properties
+testuser=testuser123!
+```
 
-Start WildFly:
+Create the file with the role names, which have to be exactly these:
 
 ```sh
-$WILDFLY_HOME/bin/standalone.sh -c standalone-full.xml
+nano ~/symphony-local/roles.properties
 ```
 
-In another terminal, add Management User:
+```properties
+testuser=GRP_SYMPHONY,GRP_SYMPHONY_ADMIN
+```
+
+Create a file with the settings of the backend:
 
 ```sh
-$WILDFLY_HOME/bin/add-user.sh
+nano ~/symphony-local/backend.env
 ```
-
-Then configure datasource and security domain:
 
 ```sh
-$WILDFLY_HOME/bin/jboss-cli.sh --connect
+# The password of the database user from step 4.3
+export SYMPHONY_DB_PASSWORD=symphony
+export SYMPHONY_USERS_FILE=$HOME/symphony-local/users.properties
+export SYMPHONY_ROLES_FILE=$HOME/symphony-local/roles.properties
+# Maximum memory. Adjust it to your machine, but don't use more than 50% of the memory that WSL has,
+# as it can cause WSL to kill the process.
+export JDK_JAVA_OPTIONS="-Xmx4G"
 ```
 
-Run this and copy the result (most likely /opt/wildfly-current)
-
-```
-echo $WILDFLY_HOME
-```
-
-Paste the following commands (replace /opt/wildfly-current if needed):
-
-Wildfly client ([jboss-cli](https://docs.redhat.com/en/documentation/red_hat_jboss_enterprise_application_platform/7.4/html-single/management_cli_guide/index)) commands:
-
-```jboss-cli
-module add --name=org.postgresql --resources=/opt/wildfly-
-current/standalone/deployments/postgresql.jar --
-dependencies=javax.api,javax.transaction.api
-
-/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,
-driver-module-name=org.postgresql, driver-class-name=org.postgresql.Driver,
-driver-xa-datasource-class-name=org.postgresql.xa.PGXADataSource)
-
-data-source add --name=SymphonyDS --jndi-name=java:/SymphonyDS --driver-
-name=postgresql --connection-url=jdbc:postgresql://localhost:5432/symphony --
-user-name=symphony --password=symphony --enabled=true --use-ccm=true --max-
-pool-size=20
-
-/subsystem=datasources/data-source=SymphonyDS:write-attribute(name=valid-
-connection-checker-class-
-name,value=org.jboss.jca.adapters.jdbc.extensions.postgres.PostgreSQLValidCon
-nectionChecker)
-/subsystem=datasources/data-source=SymphonyDS:write-attribute(name=exception-
-sorter-class-
-name,value=org.jboss.jca.adapters.jdbc.extensions.postgres.PostgreSQLValidCon
-nectionChecker)
-/subsystem=datasources/data-source=SymphonyDS:write-
-attribute(name=background-validation,value=true)
-
-/subsystem=elytron/filesystem-realm=fs-realm:add(path=application-
-users.properties, relative-to=jboss.server.config.dir, levels=0)
-/subsystem=elytron/security-domain=LDAPAuth:add(default-realm=fs-realm,
-permission-mapper=default-permission-mapper, realms=[{realm=fs-realm, role-
-decoder=groups-to-roles}])
-/subsystem=elytron/http-authentication-factory=ldapauth-http-auth:add(http-
-server-mechanism-factory=global, security-domain=LDAPAuth)
-/subsystem=undertow/application-security-domain=LDAPAuth:add(security-
-domain=LDAPAuth)
-```
-
-Exit by typing `exit` and hitting enter.
-
-### 8. Add Application User for Login
+The files hold passwords in plain text, so make them readable only by you:
 
 ```sh
-$WILDFLY_HOME/bin/add-user.sh
+chmod 600 ~/symphony-local/*
 ```
 
-**Choose** (b) Application User  
-`Username: testuser`  
-`Password: testuser123!`  
-`Groups: GRP_SYMPHONY,GRP_SYMPHONY_ADMIN` &#8592; important
+The database address and user name need no setting here: the defaults are `jdbc:postgresql://localhost:5432/symphony`
+and `symphony`, as created in step 4.3.
 
-### 9. Create and Populate Cache, Config and Data Directories
+### 6. Create and Populate Cache, Config and Data Directories
 
-#### 9.1 Cache directories
+#### 6.1 Cache directories
 
 ```sh
 sudo mkdir -p /app/config/symphony /var/cache/symphony/data
 sudo chown -R $USER:$USER /app /var/cache/symphony
 ```
 
-#### 9.2 Config directory
+#### 6.2 Config directory
 
 Create global properties:
 
@@ -364,12 +307,6 @@ data.source.crs=EPSG:3035
 # Normally overridden in /app/config/symphony/
 api.base_url = http://localhost:8080
 api.base_path = /symphony-ws/service
-# wss is available if the app server has a valid cert, but since this is used to
-# route the internal client connection, ssl is not necessary for localhost.
-# (note explicit ipv4, avoiding ipv6 resolution)
-socket.base_url = ws://127.0.0.1:8080
-#socket.base_url = wss://127.0.0.1:8443
-
 # For domain normalization histogram generation
 calc.normalization.histogram.percentile=95
 
@@ -384,14 +321,14 @@ calc.jai.tilecache.capacity=4096
 meta.default_language=en
 ```
 
-#### 9.3 Data directory
+#### 6.3 Data directory
 
 Automated download + extraction (recommended)  
 **Run the following commands in your terminal**:  
 Create the target directory
 
 ```sh
-sudo mkdir -p /app/data/symphony
+sudo mkdir -p /app/data/symphony/summary-models
 ```
 
 Download the raster package directly
@@ -424,74 +361,46 @@ sudo chmod -R 755 /app/data/symphony
 (Optional) Summary models for the overview in the band selection: put the JSON configs in
 `/app/data/symphony/summary-models/<baseline name>/ecosystem/` and `.../pressure/`, where the folder name
 is the name of the baseline version in the database (case-insensitive). Without them the overview is
-hidden. They are read when WildFly deploys the WAR, so restart WildFly after adding them. See
+hidden, but keep the empty `summary-models` directory, or the health check at `/q/health` reports `DOWN`.
+They are read when the backend starts, so restart it after adding them. See
 [SUMMARY_MODELS.md](SUMMARY_MODELS.md).
 
-### 10. Optimize WildFly JVM Settings
+### 7. Start the Backend
 
-Edit standalone.conf:
+The backend is built for PostgreSQL 17 and does not start with an older version unless you say which one you have.
+Ubuntu 24.04 comes with PostgreSQL 16 and Ubuntu 22.04 with 14. Check yours:
 
 ```sh
-nano $WILDFLY_HOME/bin/standalone.conf
+psql --version
 ```
 
-Comment out the existing settings and put Symphony specific ones, so that your `$WILDFLY_HOME/bin/standalone.conf`
-file looks something like this:
-
-```bash
-# Specify options to pass to the Java VM.
-#
-#if [ "x$JBOSS_JAVA_SIZING" = "x" ]; then
-#   JBOSS_JAVA_SIZING="-Xms64m -Xmx512m"
-#fi
-#if [ "x$JAVA_OPTS" = "x" ]; then
-#   JAVA_OPTS="$JBOSS_JAVA_SIZING -Djava.net.preferIPv4Stack=true"
-#   JAVA_OPTS="$JAVA_OPTS -Djboss.modules.system.pkgs=$JBOSS_MODULES_SYSTEM_PKGS -Djava.awt.headless=true"
-#else
-#   echo "JAVA_OPTS already set in environment; overriding default settings
-#with values: $JAVA_OPTS"
-#fi
-
-# ======================================================================
-# MSP-Symphony optimized JVM settings
-# ======================================================================
-
-# Default memory settings - feel free to adjust based on your machine.
-# Don't use more than 50% of WSL available RAM memory, as it can cause WSL
-# to kill the process.
-if [ "x$JBOSS_JAVA_SIZING" = "x" ]; then
-   JBOSS_JAVA_SIZING="-Xms2G -Xmx4G"
-fi
-
-# Main JAVA_OPTS
-if [ "x$JAVA_OPTS" = "x" ]; then
-   JAVA_OPTS="$JBOSS_JAVA_SIZING"
-
-   # Important settings for this application
-   JAVA_OPTS="$JAVA_OPTS -Dfile.encoding=UTF-8"
-   JAVA_OPTS="$JAVA_OPTS -Djava.net.preferIPv4Stack=true"
-   JAVA_OPTS="$JAVA_OPTS -
-Djboss.modules.system.pkgs=$JBOSS_MODULES_SYSTEM_PKGS"
-   JAVA_OPTS="$JAVA_OPTS -Djava.awt.headless=true"
-
-   # Optional: Reduce GC pressure (good for spatial/raster heavy work)
-   JAVA_OPTS="$JAVA_OPTS -XX:+UseG1GC"
-   JAVA_OPTS="$JAVA_OPTS -XX:MaxGCPauseMillis=200"
-
-else
-   echo "JAVA_OPTS already set in environment; overriding default settings with values: $JAVA_OPTS"
-fi
-```
-
-### 11. Build and Deploy Backend
+If you have built Symphony 1.x in this checkout, remove the old build once, or the backend does not start:
 
 ```sh
 cd ~/repos/MSP-Symphony/symphony-ws
-mvn clean package -DskipTests
-cp target/*.war $WILDFLY_HOME/standalone/deployments/
+mvn clean
 ```
 
-### 12. Frontend Setup
+Start the backend in development mode. Replace `16` with the main version number that you got (14 or later):
+
+```sh
+source ~/symphony-local/backend.env
+cd ~/repos/MSP-Symphony/symphony-ws
+mvn quarkus:dev -Dquarkus.datasource.db-version=16
+```
+
+The first start takes a while, since Maven downloads the dependencies. The backend is up when the log says
+`Listening on: http://127.0.0.1:8080`. Check it in another terminal, the answer is `PONG`:
+
+```sh
+curl http://127.0.0.1:8080/symphony-ws/service/ping
+```
+
+The log also warns that the session key is public. That is fine for development on your own machine.
+
+Changes in the Java code take effect at the next request, without a restart. Stop the backend with Ctrl+C.
+
+### 8. Frontend Setup
 
 Install npm and angular first if you don't have it installed already:  
 https://nodejs.org/en/download
@@ -540,24 +449,16 @@ cd ~/repos/MSP-Symphony/frontend
 npm install
 ```
 
-Create proxy.conf.json in /repos/MSP-Symphony/frontend
-
-```json
-{
-  "/symphony-ws": {
-    "target": "http://localhost:8080",
-    "secure": false,
-    "changeOrigin": true,
-    "logLevel": "debug"
-  }
-}
-```
-
 Run frontend:
 
 ```sh
-ng serve --proxy-config proxy.conf.json --ssl=false
+PROXY_TARGET=local ng serve --ssl=false
 ```
+
+`PROXY_TARGET=local` makes the development server forward API calls and batch progress to the backend on
+`http://127.0.0.1:8080` (see `proxy.conf.js`).
+
+Open http://localhost:4200 in the browser and log in as `testuser`.
 
 ## Troubleshooting
 
@@ -566,13 +467,15 @@ ng serve --proxy-config proxy.conf.json --ssl=false
 - Peer authentication failed → Restart PostgreSQL after editing pg_hba.conf
 - ~~Baseline scripts fail → Run them with sudo -u postgres~~ (inadequate, see [TODO](#44-populate-database))
 
-### WildFly / Backend
+### Backend
 
-- Datasource connection fails → Check password and run datasource CLI commands again
-- 401 Login error → Re-add application user with correct groups
+- `was configured to run with a database version of at least` → Start it with your PostgreSQL version, see [step 7](#7-start-the-backend)
+- Startup error that names `SYMPHONY_...` → Run `source ~/symphony-local/backend.env` in the same terminal first
+- Database connection fails → Check that PostgreSQL is running and that the password in `~/symphony-local/backend.env` is right
+- 401 Login error → Check the user name, password and role names in the files from [step 5](#5-add-application-user-for-login)
 - areas.countrycode error → Ensure line is uncommented in `/app/config/symphony/symphony-global.properties`
 - Slow layers / cache errors → Verify /var/cache/symphony/data exists and is writable
 
 ### General
-- Application feels slow → Increase -Xmx if you have enough RAM
+- Application feels slow → Increase -Xmx in `~/symphony-local/backend.env` if you have enough RAM
 - Layers don't show correctly → Clear browser cache + reload page

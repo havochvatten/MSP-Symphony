@@ -12,7 +12,9 @@ import se.havochvatten.symphony.service.PropertiesService;
 import se.havochvatten.symphony.util.StyleFingerprint;
 
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
@@ -30,7 +32,8 @@ import java.util.stream.Stream;
 import static se.havochvatten.symphony.dto.LegendDto.Type.*;
 
 @Path("/legend")
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 @RolesAllowed("GRP_SYMPHONY")
 @Tag(name ="/legend")
 public class LegendREST {

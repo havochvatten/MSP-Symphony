@@ -11,7 +11,8 @@ import se.havochvatten.symphony.service.SensMatrixService;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -24,7 +25,8 @@ import java.util.List;
 
 import static se.havochvatten.symphony.web.WebUtil.noPrincipalStr;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 @Tag(name ="/sensitivitymatrix")
 @Path("sensitivitymatrix")
 @RolesAllowed("GRP_SYMPHONY")

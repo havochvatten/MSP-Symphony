@@ -1,0 +1,76 @@
+# A small directory for the LDAP login tests. Users are cn=<id> entries directly under the users OU, groups are
+# groupOfNames entries whose member attributes hold user DNs. Membership counts only when it is direct: nesteduser
+# reaches GRP_SYMPHONY only through GRP_NESTED. The passwords are for the tests only.
+
+dn: o=Example
+objectClass: top
+objectClass: organization
+o: Example
+
+dn: ou=Users,o=Example
+objectClass: top
+objectClass: organizationalUnit
+ou: Users
+
+dn: ou=Groups,o=Example
+objectClass: top
+objectClass: organizationalUnit
+ou: Groups
+
+dn: cn=testuser,ou=Users,o=Example
+objectClass: top
+objectClass: person
+objectClass: inetOrgPerson
+cn: testuser
+sn: User
+userPassword: test-password
+
+dn: cn=adminuser,ou=Users,o=Example
+objectClass: top
+objectClass: person
+objectClass: inetOrgPerson
+cn: adminuser
+sn: Admin
+userPassword: test-password
+
+dn: cn=noroleuser,ou=Users,o=Example
+objectClass: top
+objectClass: person
+objectClass: inetOrgPerson
+cn: noroleuser
+sn: Norole
+userPassword: test-password
+
+dn: cn=nesteduser,ou=Users,o=Example
+objectClass: top
+objectClass: person
+objectClass: inetOrgPerson
+cn: nesteduser
+sn: Nested
+userPassword: test-password
+
+dn: cn=GRP_SYMPHONY,ou=Groups,o=Example
+objectClass: top
+objectClass: groupOfNames
+cn: GRP_SYMPHONY
+member: cn=testuser,ou=Users,o=Example
+member: cn=adminuser,ou=Users,o=Example
+member: cn=GRP_NESTED,ou=Groups,o=Example
+
+dn: cn=GRP_SYMPHONY_ADMIN,ou=Groups,o=Example
+objectClass: top
+objectClass: groupOfNames
+cn: GRP_SYMPHONY_ADMIN
+member: cn=adminuser,ou=Users,o=Example
+
+dn: cn=GRP_OTHER,ou=Groups,o=Example
+objectClass: top
+objectClass: groupOfNames
+cn: GRP_OTHER
+member: cn=noroleuser,ou=Users,o=Example
+
+dn: cn=GRP_NESTED,ou=Groups,o=Example
+objectClass: top
+objectClass: groupOfNames
+cn: GRP_NESTED
+member: cn=nesteduser,ou=Users,o=Example

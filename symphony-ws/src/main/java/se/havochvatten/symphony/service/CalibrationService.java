@@ -7,7 +7,6 @@ import org.geotools.coverage.grid.GridCoverage2D;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import java.io.IOException;
 import java.util.Arrays;
@@ -43,7 +42,7 @@ public class CalibrationService {
     private ConcurrentMap<Integer, double[]> globalIndicesCache = new ConcurrentSkipListMap<>();
     private final Operations operations;
 
-    @PersistenceContext(unitName = "symphonyPU")
+    @Inject
     EntityManager em;
 
     @Inject

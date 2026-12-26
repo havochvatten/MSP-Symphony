@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { Observable, switchMap } from 'rxjs';
 import { UserInterfaces } from './';
 import { environment as env } from '@src/environments/environment';
 import { UserSettings } from '@data/user/user.interfaces';
@@ -12,8 +13,14 @@ const BASE_URL = env.apiBaseUrl;
 export default class UserService {
   private readonly http = inject(HttpClient);
 
-  login(username: string, password: string) {
-    return this.http.post<UserInterfaces.User>(`${BASE_URL}/login`, { username, password });
+  // The server's form login answers with the session cookie only, so the user is fetched afterwards.
+  login(username: string, password: string): Observable<UserInterfaces.User> {
+    const form = new HttpParams().set('username', username).set('password', password);
+    return this.http
+      .post(`${BASE_URL}/login`, form, {
+        headers: new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' })
+      })
+      .pipe(switchMap(() => this.fetchUser()));
   }
 
   logout() {

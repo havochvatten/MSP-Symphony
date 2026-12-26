@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideMockActions } from '@ngrx/effects/testing';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
-import { Observable, of, Subject } from 'rxjs';
+import { NEVER, Observable, of, Subject } from 'rxjs';
 import { Action } from '@ngrx/store';
 
 import { MetadataEffects } from './metadata.effects';
@@ -9,6 +9,7 @@ import { MetadataActions } from './';
 import { CalculationActions } from '@data/calculation';
 import { DataLayerService } from '@src/app/map-view/map/layers/data-layer.service';
 import MetadataService from './metadata.service';
+import { initialState as scenario } from '@data/scenario/scenario.reducers';
 import { ModelDescriptionDialogData } from '@src/app/map-view/band-selection/summary-model-selection/summary-model-dialog/summary-model-dialog.component';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 
@@ -101,5 +102,47 @@ describe('MetadataEffects — fetchSummaryModelDescriptions$', () => {
       expect(dispatched[0].type).toBe(MetadataActions.fetchSummaryModelDescriptionsFailure.type);
       done();
     }, 50);
+  });
+});
+
+describe('MetadataEffects: fetchMetadata$', () => {
+  const loggedIn = { user: { baseline: { name: 'BASELINE2019' } }, scenario };
+  const loggedOut = { user: { baseline: undefined }, scenario };
+  let actions$: Subject<Action>;
+  let metadataService: jasmine.SpyObj<MetadataService>;
+
+  beforeEach(() => {
+    actions$ = new Subject<Action>();
+    metadataService = jasmine.createSpyObj('MetadataService', ['getMetaData']);
+    metadataService.getMetaData.and.returnValue(NEVER);
+
+    TestBed.configureTestingModule({
+      providers: [
+        MetadataEffects,
+        provideMockActions(() => actions$),
+        provideMockStore({ initialState: loggedIn }),
+        { provide: DataLayerService, useValue: {} },
+        { provide: MetadataService, useValue: metadataService }
+      ]
+    });
+  });
+
+  it('waits for a baseline again after a logout has cleared it', () => {
+    const store = TestBed.inject(MockStore);
+    const errors: unknown[] = [];
+    TestBed.inject(MetadataEffects).fetchMetadata$.subscribe({ error: (e) => errors.push(e) });
+
+    actions$.next(MetadataActions.fetchMetadata());
+    expect(metadataService.getMetaData).toHaveBeenCalledTimes(1);
+
+    // Logout in public mode: the public user asks for metadata before its baseline is loaded
+    store.setState(loggedOut);
+    actions$.next(MetadataActions.fetchMetadata());
+    expect(errors).toEqual([]);
+    expect(metadataService.getMetaData).toHaveBeenCalledTimes(1);
+
+    store.setState(loggedIn);
+    actions$.next(MetadataActions.fetchMetadataForBaseline({ baselineName: 'BASELINE2019' }));
+    expect(metadataService.getMetaData).toHaveBeenCalledTimes(2);
   });
 });

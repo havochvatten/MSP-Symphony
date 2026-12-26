@@ -15,15 +15,15 @@ import java.util.concurrent.locks.ReentrantLock;
 /**
  * Serialises calls per target class. The lock is reentrant, so a serialised bean may call another serialised
  * method of its own through a bean reference without deadlocking, and it gives up after the wait time, as
- * WildFly's concurrent access timeout does.
+ * WildFly's concurrent access timeout did.
  */
 @Interceptor
 @SerializedAccess
 @Priority(Interceptor.Priority.APPLICATION)
 public class SerializedAccessInterceptor {
     private static final Duration DEFAULT_WAIT = Duration.ofSeconds(5);
-    /** Fragments of the names that Weld and Quarkus ArC give to the subclasses and proxies they generate. */
-    private static final String[] GENERATED_NAME_PARTS = {"$Proxy$", "WeldSubclass", "_Subclass", "_ClientProxy"};
+    /** Fragments of the names that Quarkus gives to the subclasses and proxies it generates. */
+    private static final String[] GENERATED_NAME_PARTS = {"_Subclass", "_ClientProxy"};
 
     private final ConcurrentMap<Class<?>, ReentrantLock> locks = new ConcurrentHashMap<>();
     private final Duration wait;

@@ -2,7 +2,9 @@ package se.havochvatten.symphony.web;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.security.PermitAll;
-import jakarta.ejb.Stateless;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -12,7 +14,8 @@ import jakarta.ws.rs.core.Response;
 import se.havochvatten.symphony.dto.SystemPropertiesDto;
 import se.havochvatten.symphony.service.PropertiesService;
 
-@Stateless
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 @Tag(name = "/systemproperties")
 @PermitAll
 @Path("systemproperties")

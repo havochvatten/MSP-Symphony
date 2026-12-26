@@ -1,117 +1,79 @@
 package se.havochvatten.symphony.web;
 
-import jakarta.inject.Inject;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.quarkus.vertx.http.runtime.security.FormAuthenticationMechanism;
+import io.quarkus.vertx.http.runtime.security.HttpAuthenticationMechanism;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.vertx.ext.web.RoutingContext;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import se.havochvatten.symphony.dto.FrontendErrorDto;
 import se.havochvatten.symphony.dto.UserDto;
-import se.havochvatten.symphony.dto.UserLoginDto;
 import se.havochvatten.symphony.exception.SymphonyModelErrorCode;
+import se.havochvatten.symphony.exception.SymphonyStandardAppException;
 import se.havochvatten.symphony.service.PropertiesService;
 import se.havochvatten.symphony.service.UserService;
 
-import jakarta.ejb.Stateless;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.ws.rs.*;
-import jakarta.ws.rs.core.Context;
-import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
-import java.io.IOException;
 import java.security.Principal;
 
-@Stateless
+/**
+ * The login itself is Quarkus form authentication: the SPA posts the form to {@code /login}, which never reaches
+ * this class. The answer sets the session cookie, and the SPA then asks {@link #getUser} who is logged in.
+ */
+@ApplicationScoped
+@Transactional(rollbackOn = SymphonyStandardAppException.class)
 @Path("/")
 @Tag(name ="/")
 public class LoginREST {
     private static final Logger LOG = LoggerFactory.getLogger(LoginREST.class);
 
     @Inject
-    PropertiesService propertiesService;
+    SecurityIdentity identity;
 
     @Inject
     UserService userService;
 
-    @SuppressWarnings("rawtypes")
-    @Operation(summary = "Login to application")
-    @POST
-    @Path("/login")
-    @Consumes(MediaType.APPLICATION_JSON)
-    @Produces(MediaType.APPLICATION_JSON)
-    public Response login(@Context HttpServletRequest req, UserLoginDto user) {
-        Principal thePrincipal = req.getUserPrincipal();
+    @Inject
+    PropertiesService props;
 
-        // Only login if not already logged in...
-        if (thePrincipal == null || !thePrincipal.getName().equals(user.getUsername())) {
-            try {
-                if (thePrincipal != null) {
-                    logout(req);
-                }
-                return loginUser(req, user);
-            } catch (ServletException e) {
-                LOG.info("User {} failed to login with error: {}", user.getUsername(), e.getMessage());
-                LOG.debug("Login failure", e);
-                return Response.status(Response.Status.UNAUTHORIZED).entity(new FrontendErrorDto(SymphonyModelErrorCode.LOGIN_FAILED_ERROR.getErrorKey(), SymphonyModelErrorCode.LOGIN_FAILED_ERROR.getErrorMessage())).build();
-            } catch (IOException e) {
-                return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity(new FrontendErrorDto(SymphonyModelErrorCode.OTHER_ERROR.getErrorKey(), SymphonyModelErrorCode.OTHER_ERROR.getErrorMessage())).build();
-            }
-        } else {
-            LOG.debug("User {} was already logged in. Creating new session.", user.getUsername());
-            try {
-                logout(req);
-                return loginUser(req, user);
-            } catch (ServletException e) {
-                LOG.info("User {} failed to logout with error: {}", user.getUsername(), e.getMessage());
-                LOG.debug("Logout failure", e);
-                return Response.status(Response.Status.UNAUTHORIZED).entity(new FrontendErrorDto(SymphonyModelErrorCode.OTHER_ERROR.getErrorKey(), SymphonyModelErrorCode.OTHER_ERROR.getErrorMessage())).build();
-            } catch (IOException e) {
-                return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity(new FrontendErrorDto(SymphonyModelErrorCode.OTHER_ERROR.getErrorKey(), SymphonyModelErrorCode.OTHER_ERROR.getErrorMessage())).build();
-            }
-        }
-    }
-
-    private Response loginUser(HttpServletRequest req, UserLoginDto user) throws ServletException, IOException {
-        LOG.debug("User {} is being logged in", user.getUsername());
-        req.getSession();
-        try {
-            req.login(user.getUsername(), user.getPassword());
-            if (req.isUserInRole(propertiesService.getProperty("symphony.user")) || req.isUserInRole(propertiesService.getProperty("symphony.admin"))) {
-                LOG.info("User {} logged in", user.getUsername());
-                UserDto userDto = userService.getUser(req.getUserPrincipal());
-                return Response.ok(userDto).build();
-            } else {
-                LOG.warn("Authorization failed. User {} is not member of any allowed group.",
-                    user.getUsername());
-                logout(req);
-                return Response.status(Response.Status.UNAUTHORIZED).build();
-            }
-        } catch (ServletException ex) {
-            LOG.error(ex.getMessage());
-            throw ex;
-        }
-    }
+    @ConfigProperty(name = "quarkus.http.auth.form.cookie-name", defaultValue = "quarkus-credential")
+    String formCookieName;
 
     @Operation(summary = "Get already logged in user")
     @GET
     @Path("/getuser")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response getUser(@Context HttpServletRequest req) {
+    public Response getUser(@Context RoutingContext routingContext) {
         LOG.debug("Trying to get user from session");
-        Principal principal = req.getUserPrincipal();
-        if (principal == null) {
+        if (identity.isAnonymous()) {
             return Response.status(Response.Status.UNAUTHORIZED).build();
-        } else {
-            // there is an existing session, return it
-            LOG.info("Getting user {} from session", principal.getName());
-            try {
-                UserDto user = userService.getUser(principal);
-                return Response.ok(user).build();
-            } catch (Exception e) {
-                LOG.error("Error getting user from session", e);
-                return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity(new FrontendErrorDto(SymphonyModelErrorCode.OTHER_ERROR.getErrorKey(), SymphonyModelErrorCode.OTHER_ERROR.getErrorMessage())).build();
-            }
+        }
+        Principal principal = identity.getPrincipal();
+        if (!identity.hasRole(props.getProperty("symphony.user")) && !identity.hasRole(props.getProperty("symphony.admin"))) {
+            LOG.warn("Authorization failed. User {} is not member of any allowed group.", principal.getName());
+            clearFormCookie(routingContext);
+            return Response.status(Response.Status.UNAUTHORIZED).build();
+        }
+        // there is an existing session, return it
+        LOG.info("Getting user {} from session", principal.getName());
+        try {
+            UserDto user = userService.getUser(principal);
+            return Response.ok(user).build();
+        } catch (Exception e) {
+            LOG.error("Error getting user from session", e);
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity(new FrontendErrorDto(SymphonyModelErrorCode.OTHER_ERROR.getErrorKey(), SymphonyModelErrorCode.OTHER_ERROR.getErrorMessage())).build();
         }
     }
 
@@ -119,15 +81,24 @@ public class LoginREST {
     @POST
     @Path("/logout")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response logout(@Context HttpServletRequest req) throws ServletException {
-        Principal principal = req.getUserPrincipal();
-        if (principal == null) {
+    public Response logout(@Context RoutingContext routingContext) {
+        if (identity.isAnonymous()) {
             return Response.ok().build();
         }
-        LOG.info("Logging out user {}", principal.getName());
-        req.logout();
-        req.logout();
+        LOG.info("Logging out user {}", identity.getPrincipal().getName());
+        clearFormCookie(routingContext);
         return Response.ok().build();
     }
-}
 
+    /**
+     * Expires the session cookie, when this request was authenticated by it. FormAuthenticationMechanism.logout
+     * needs what the form mechanism stored on the request, so it fails for a request authenticated otherwise
+     * (Basic in the local build, {@code @TestSecurity} in tests), even if that request also carries the cookie.
+     */
+    private void clearFormCookie(RoutingContext routingContext) {
+        if (routingContext.request().getCookie(formCookieName) != null
+            && routingContext.get(HttpAuthenticationMechanism.class.getName()) instanceof FormAuthenticationMechanism) {
+            FormAuthenticationMechanism.logout(routingContext);
+        }
+    }
+}

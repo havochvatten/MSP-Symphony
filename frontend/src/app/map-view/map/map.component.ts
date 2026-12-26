@@ -110,7 +110,7 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   private bandLayer?: BandLayer;
   private resultLayerGroup!: ResultLayerGroup;
   private scenarioLayer!: ScenarioLayer;
-  private reliabilityLayers!: {
+  private reliabilityLayers?: {
     ECOSYSTEM: ReliabilityLayer;
     PRESSURE: ReliabilityLayer;
     ECOSYSTEM_OL: ReliabilityLayer;
@@ -126,10 +126,13 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   showPublicVersion = false;
 
   private readonly destroyRef = inject(DestroyRef);
+  private destroyed = false;
   private readonly router = inject(Router);
 
   constructor() {
     const currentRoute = this.router.url;
+
+    this.destroyRef.onDestroy(() => (this.destroyed = true));
 
     this.isPublic$ = this.configStore.select(selectPublicAccess);
     this.isPublic$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((isPublic) => {
@@ -251,6 +254,8 @@ export class MapComponent implements AfterViewInit, OnDestroy {
         .select(AreaSelectors.selectBoundaryFeatures)
         .pipe(skipWhile((value) => !value || value.features.length === 0))
     );
+    // A redirect can destroy the component, and with it the map, while the boundaries load
+    if (this.destroyed) return;
 
     this.resultLayerGroup = new ResultLayerGroup(this);
     this.map.addLayer(this.resultLayerGroup);
@@ -311,9 +316,7 @@ export class MapComponent implements AfterViewInit, OnDestroy {
       this.areaLayer.setVisibleAreas(paths.visible, paths.selected);
     });
 
-    this.reliabilitySubject$ = this.store
-      .select(MetadataSelectors.selectReliabilityMap)
-      .pipe(skipWhile((reliabilityMap) => reliabilityMap === null));
+    this.reliabilitySubject$ = this.store.select(MetadataSelectors.selectReliabilityMap);
 
     this.reliabilitySubscription$ = this.reliabilitySubject$.subscribe((reliabilityMap) => {
       if (this.reliabilityLayers) {
@@ -322,13 +325,17 @@ export class MapComponent implements AfterViewInit, OnDestroy {
         layers.remove(this.reliabilityLayers.PRESSURE);
         layers.remove(this.reliabilityLayers.ECOSYSTEM_OL);
         layers.remove(this.reliabilityLayers.PRESSURE_OL);
+        this.reliabilityLayers = undefined;
       }
 
+      // Not loaded yet, or cleared by a logout while the map is still there
+      if (!reliabilityMap) return;
+
       this.reliabilityLayers = {
-        ECOSYSTEM: new ReliabilityLayer(reliabilityMap!.ECOSYSTEM, true, this.geoJson!),
-        PRESSURE: new ReliabilityLayer(reliabilityMap!.PRESSURE, true, this.geoJson!),
-        ECOSYSTEM_OL: new ReliabilityLayer(reliabilityMap!.ECOSYSTEM, false, this.geoJson!),
-        PRESSURE_OL: new ReliabilityLayer(reliabilityMap!.PRESSURE, false, this.geoJson!)
+        ECOSYSTEM: new ReliabilityLayer(reliabilityMap.ECOSYSTEM, true, this.geoJson!),
+        PRESSURE: new ReliabilityLayer(reliabilityMap.PRESSURE, true, this.geoJson!),
+        ECOSYSTEM_OL: new ReliabilityLayer(reliabilityMap.ECOSYSTEM, false, this.geoJson!),
+        PRESSURE_OL: new ReliabilityLayer(reliabilityMap.PRESSURE, false, this.geoJson!)
       };
 
       this.map!.getLayers().insertAt(1, this.reliabilityLayers.ECOSYSTEM);
@@ -398,8 +405,10 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   };
 
   public showReliability = (bandType: BandType, bandNumber: number, opaqueLayer: boolean) => {
-    const layerKey = (bandType + (opaqueLayer ? '' : '_OL')) as keyof typeof this.reliabilityLayers;
-    this.reliabilityLayers[layerKey].highlightReliability(bandNumber);
+    const layerKey = (bandType + (opaqueLayer ? '' : '_OL')) as keyof NonNullable<
+      typeof this.reliabilityLayers
+    >;
+    this.reliabilityLayers?.[layerKey].highlightReliability(bandNumber);
   };
 
   public emitLayerChange(resultIds: number[], cmpCount: number): void {
