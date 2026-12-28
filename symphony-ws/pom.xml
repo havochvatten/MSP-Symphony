@@ -16,7 +16,7 @@
         <version.jakartaee-api>10.0.0</version.jakartaee-api>
         <version.mockito>5.25.0</version.mockito>
         <version.geotools>29.6</version.geotools>
-        <version.rest.assured>7.0.0</version.rest.assured>
+        <version.rest.assured>7.0.1</version.rest.assured>
         <version.postgresql-jdbc-driver>42.7.7</version.postgresql-jdbc-driver>
         <version.hibernate>6.6.7.Final</version.hibernate>
         <version.junit>4.13.2</version.junit>
@@ -82,7 +82,7 @@
         <dependency>
             <groupId>io.hypersistence</groupId>
             <artifactId>hypersistence-utils-hibernate-63</artifactId>
-            <version>3.16.0</version>
+            <version>3.16.1</version>
         </dependency>
         <dependency>
             <groupId>org.apache.mina</groupId>
@@ -159,7 +159,7 @@
         <dependency>
             <groupId>org.xerial</groupId>
             <artifactId>sqlite-jdbc</artifactId>
-            <version>3.54.1.0</version>
+            <version>3.55.0.0</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
@@ -265,7 +265,7 @@
         <dependency>
             <groupId>com.github.miachm.sods</groupId>
             <artifactId>SODS</artifactId>
-            <version>1.10.3</version>
+            <version>1.10.4</version>
         </dependency>
 
         <!-- Benchmarking -->
@@ -408,7 +408,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.6.1</version>
+                    <version>3.7.0</version>
                 </plugin>
 
                 <plugin>
@@ -419,7 +419,7 @@
                         <dependency>
                             <groupId>org.codehaus.mojo</groupId>
                             <artifactId>extra-enforcer-rules</artifactId>
-                            <version>1.13.0</version>
+                            <version>1.14.0</version>
                         </dependency>
                     </dependencies>
                 </plugin>
@@ -441,7 +441,7 @@
                 <plugin>
                     <groupId>org.owasp</groupId>
                     <artifactId>dependency-check-maven</artifactId>
-                    <version>13.0.0</version>
+                    <version>13.1.0</version>
                     <executions>
                         <execution>
                             <goals>
